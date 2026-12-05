@@ -445,4 +445,920 @@
             ? new THREE.MeshStandardMaterial({ map: texPlushGray, roughness: 0.95 })
             : new THREE.MeshStandardMaterial({ map: texMDF, color: 0xe6cca8, roughness: 0.85 }),
         post: isXray
-          ? new THREE.MeshS
+          ? new THREE.MeshStandardMaterial({ color: 0xea580c, transparent: true, opacity: 0.24, depthWrite: false })
+          : new THREE.MeshStandardMaterial({ map: texSisal, roughness: 0.9 }),
+        hammock: isXray
+          ? new THREE.MeshStandardMaterial({ color: 0xdb2777, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
+          : new THREE.MeshStandardMaterial({ map: texPlushGray, color: isTap ? 0xb4a798 : 0x94a3b8, roughness: 0.95, side: THREE.DoubleSide }),
+        cushion: isXray
+          ? new THREE.MeshStandardMaterial({ color: 0x10b981, transparent: true, opacity: 0.25, depthWrite: false })
+          : new THREE.MeshStandardMaterial({ map: texPlushCream, color: isTap ? 0xf8fafc : 0xfef3c7, roughness: 0.96 }),
+        pine: new THREE.MeshStandardMaterial({ color: 0xebb96c, roughness: 0.75 }),
+        plug: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 }),
+        metal: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.3, metalness: 0.85 }),
+        axisRed: new THREE.MeshBasicMaterial({ color: 0xdc2626 }),
+      };
+    }
+
+    // =========================================================================
+    // 4. 3D DIMENSION HELPERS (LINES + TICKS + SPRITES)
+    // =========================================================================
+    function createDimSprite(text, borderColor = '#1d4ed8', textColor = '#0f172a') {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 76;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(6, 6, 308, 64, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = 'bold 28px JetBrains Mono, monospace';
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 160, 39);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(24, 5.7, 1);
+      return sp;
+    }
+
+    function addCota(parent, p1, p2, text, colorHex = 0x1d4ed8, offset = [0, 3, 0]) {
+      if (!state.showCotas) return;
+      const v1 = new THREE.Vector3(...p1);
+      const v2 = new THREE.Vector3(...p2);
+      const mat = new THREE.LineBasicMaterial({ color: colorHex });
+      parent.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([v1, v2]), mat));
+
+      // Small end ticks
+      const dir = new THREE.Vector3().subVectors(v2, v1).normalize();
+      const perp = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+      [v1, v2].forEach((v) => {
+        const t1 = v.clone().addScaledVector(perp, 1.8);
+        const t2 = v.clone().addScaledVector(perp, -1.8);
+        parent.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([t1, t2]), mat));
+      });
+
+      const mid = new THREE.Vector3().addVectors(v1, v2).multiplyScalar(0.5);
+      const hexStr = '#' + colorHex.toString(16).padStart(6, '0');
+      const sp = createDimSprite(text, hexStr, '#0f172a');
+      sp.position.set(mid.x + offset[0], mid.y + offset[1], mid.z + offset[2]);
+      parent.add(sp);
+    }
+
+    function createFloorPad(w, d, labelText) {
+      const g = new THREE.Group();
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.4, d),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
+      );
+      pad.position.y = 0.2;
+      pad.receiveShadow = true;
+      g.add(pad);
+
+      // Border outline
+      const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 0.45, d));
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x94a3b8 }));
+      line.position.y = 0.22;
+      g.add(line);
+
+      // Floor label banner at front edge
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 80;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.roundRect(4, 4, 504, 72, 14);
+      ctx.fill();
+      ctx.font = 'bold 30px Inter, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText, 256, 42);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const lbl = new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.min(w - 8, 76), 11.5),
+        new THREE.MeshBasicMaterial({ map: tex })
+      );
+      lbl.rotation.x = -Math.PI / 2;
+      lbl.position.set(0, 0.46, d / 2 - 7.5);
+      g.add(lbl);
+      return g;
+    }
+
+    // =========================================================================
+    // 5. GEOMETRY HELPERS
+    // =========================================================================
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    let selectableMeshes = [];
+    let selectedMesh = null;
+    let savedEmissive = null;
+
+    function clearGroup(grp) {
+      while (grp.children.length > 0) {
+        const obj = grp.children[0];
+        grp.remove(obj);
+        if (obj.geometry) obj.geometry.dispose();
+      }
+    }
+
+    function tagSelectable(mesh, info) {
+      mesh.castShadow = state.mode !== 'rayosx';
+      mesh.receiveShadow = true;
+      mesh.userData = { selectable: true, ...info };
+      selectableMeshes.push(mesh);
+      return mesh;
+    }
+
+    function boxAt(w, h, d, x0, y0, z0, mat, info) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x0 + w / 2, y0 + h / 2, z0 + d / 2);
+      if (info) tagSelectable(m, info);
+      return m;
+    }
+
+    function axisMarker(x, y, z, mat) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.25, 16), mat);
+      m.position.set(x, y + 0.15, z);
+      return m;
+    }
+
+    function createArchWall(w, h, thickness, mat) {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      shape.lineTo(w, 0);
+      shape.lineTo(w, h);
+      shape.lineTo(0, h);
+      shape.lineTo(0, 0);
+
+      // Centered arch: 18 cm wide (r=9), 20 cm high (straight 11 + semicircle 9)
+      const cx = w / 2;
+      const hole = new THREE.Path();
+      hole.moveTo(cx - 9, 0);
+      hole.lineTo(cx - 9, 11);
+      hole.absarc(cx, 11, 9, Math.PI, 0, true);
+      hole.lineTo(cx + 9, 0);
+      hole.lineTo(cx - 9, 0);
+      shape.holes.push(hole);
+
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 24 });
+      return new THREE.Mesh(geo, mat);
+    }
+
+    function createHammockMesh(span, depth, mat) {
+      const geo = new THREE.PlaneGeometry(span, depth, 24, 8);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const t = pos.getX(i) / (span / 2);
+        pos.setY(i, -10.5 * (1 - t * t));
+      }
+      geo.computeVertexNormals();
+      return new THREE.Mesh(geo, mat);
+    }
+
+    // =========================================================================
+    // 6. BUILD THE 7 FAMILIES
+    // =========================================================================
+    function buildScene() {
+      clearGroup(rootGroup);
+      selectableMeshes = [];
+      selectedMesh = null;
+
+      const { D_balcon, H_medio, D_tubo, explosion, mode, layout } = state;
+      const e = explosion / 100;
+      const rTubo = D_tubo / 2;
+      const mats = getMaterials(mode);
+
+      // Update background subtly for X-Ray vs Light CAD
+      if (mode === 'rayosx') {
+        scene.background.setHex(0x0f172a);
+        scene.fog.color.setHex(0x0f172a);
+        floorMat.color.setHex(0x1e293b);
+      } else {
+        scene.background.setHex(0xeef2f6);
+        scene.fog.color.setHex(0xeef2f6);
+        floorMat.color.setHex(0xe2e8f0);
+      }
+
+      const rise = H_medio + T;
+      const run = D_balcon - 40;
+      const ladderLen = Math.hypot(rise, run);
+      const ladderAngleRad = Math.atan2(rise, run);
+      const ladderAngleDeg = (ladderAngleRad * 180) / Math.PI;
+
+      // Helper to place a family group in Catalog mode or Assembled mode
+      function placeFamily(key, buildFn) {
+        const famGroup = new THREE.Group();
+        const cotaGroup = new THREE.Group();
+        famGroup.add(cotaGroup);
+
+        if (layout === 'familias') {
+          const slot = FAMILY_SLOTS[key];
+          famGroup.position.set(slot.x, 0.4, slot.z);
+          const pad = createFloorPad(slot.padW, slot.padD, slot.label);
+          pad.position.set(slot.x, 0, slot.z);
+          rootGroup.add(pad);
+        }
+        buildFn(famGroup, cotaGroup);
+        rootGroup.add(famGroup);
+      }
+
+      // Elevations for Assembled Mode
+      const yBaseTop = 2 * T;
+      const yN1Bot = yBaseTop + 30;
+      const yN1Top = yN1Bot + T;
+      const yN2Bot = yN1Top + H_medio;
+      const yN2Top = yN2Bot + T;
+      const yCuevaTop = yN2Top + 30;
+      const yCuevaRoof = yCuevaTop + T;
+      const yCamaIzqBot = yCuevaRoof + 40;
+      const yCamaDerBot = yN2Top + 40;
+      const totalH = yCamaIzqBot + T + 8;
+
+      const asmOX = -40;
+      const asmOZ = -D_balcon / 2;
+
+      // -----------------------------------------------------------------------
+      // F1: BASE INFERIOR DOBLE (80 x D_balcon x 3.0 cm)
+      // -----------------------------------------------------------------------
+      placeFamily('F1', (g, c) => {
+        const ox = layout === 'familias' ? -40 : asmOX;
+        const oz = layout === 'familias' ? -D_balcon / 2 - 4 : asmOZ;
+        const y0 = 0;
+
+        g.add(boxAt(80, T, D_balcon, ox, y0, oz, mats.boardB, {
+          fam: 'F1', name: 'F1 · Base Inferior (Capa 1)',
+          dims: `80.0 × ${D_balcon} × 1.5 cm`,
+          note: 'Lámina inferior al piso. Encolar y atornillar con la capa superior.',
+        }));
+        g.add(boxAt(80, T, D_balcon, ox, y0 + T + 6 * e, oz, mats.boardA, {
+          fam: 'F1', name: 'F1 · Base Inferior (Capa 2)',
+          dims: `80.0 × ${D_balcon} × 1.5 cm`,
+          note: '4 ejes de postes en X=11, 68 cm (57 cm) y Z=8, 32 cm (24 cm).',
+        }));
+
+        // 4 Red Axis Markers
+        [[11, 8], [11, 32], [68, 8], [68, 32]].forEach(([ax, az]) => {
+          g.add(axisMarker(ox + ax, y0 + 2 * T + 6 * e, oz + az, mats.axisRed));
+        });
+
+        if (layout === 'familias') {
+          addCota(c, [ox, 1, oz + D_balcon + 6], [ox + 80, 1, oz + D_balcon + 6], '80 cm', 0x1d4ed8, [0, 3, 2]);
+          addCota(c, [ox + 86, 1, oz], [ox + 86, 1, oz + D_balcon], `${D_balcon} cm`, 0x1d4ed8, [6, 3, 0]);
+          addCota(c, [ox - 6, 0, oz], [ox - 6, 2 * T + 6 * e, oz], '3.0 cm', 0xea580c, [-10, 2, 0]);
+          addCota(c, [ox + 11, 2 * T + 4, oz + 8], [ox + 68, 2 * T + 4, oz + 8], 'Ejes: 57 cm', 0xdc2626, [0, 5, 0]);
+          addCota(c, [ox + 11, 2 * T + 4, oz + 8], [ox + 11, 2 * T + 4, oz + 32], '24 cm', 0xdc2626, [-10, 4, 0]);
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // F2: NIVEL 1 (PLATAFORMAS + HAMACA)
+      // -----------------------------------------------------------------------
+      placeFamily('F2', (g, c) => {
+        const ox = layout === 'familias' ? -40 : asmOX;
+        const oz = layout === 'familias' ? -D_balcon / 2 - 4 : asmOZ;
+        const y0 = layout === 'familias' ? 14 : yN1Bot + 8 * e;
+
+        // Plat Izq (22 x 40)
+        g.add(boxAt(22, T, 40, ox - 6 * e, y0, oz, mats.boardA, {
+          fam: 'F2', name: 'F2 · Plataforma Izquierda',
+          dims: '22.0 × 40.0 × 1.5 cm',
+          note: 'Ejes en X=11, Z=8 y 32 cm. Sostiene borde izquierdo de la hamaca.',
+        }));
+
+        // Hamaca (34 x 40)
+        const ham = createHammockMesh(34, 38, mats.hammock);
+        ham.position.set(ox + 22 + 17, y0 + T - 0.2 + 4 * e, oz + 20);
+        tagSelectable(ham, {
+          fam: 'F2', name: 'F2 · Hamaca de Tela',
+          dims: 'Vano libre 34.0 × 40.0 cm',
+          note: 'Engrapar o atornillar en los cantos interiores de ambas plataformas.',
+        });
+        g.add(ham);
+
+        // Plat Der Balcon (24 x D_balcon)
+        g.add(boxAt(24, T, D_balcon, ox + 56 + 6 * e, y0, oz, mats.boardA, {
+          fam: 'F2', name: 'F2 · Plataforma Derecha (Balcón)',
+          dims: `24.0 × ${D_balcon} × 1.5 cm`,
+          note: `Alineada atrás; sobresale ${run} cm al frente para arrancar la escalera.`,
+        }));
+
+        // Axis markers
+        [[11, 8], [11, 32]].forEach(([ax, az]) => g.add(axisMarker(ox - 6 * e + ax, y0 + T, oz + az, mats.axisRed)));
+        [[68, 8], [68, 32]].forEach(([ax, az]) => g.add(axisMarker(ox + 6 * e + ax, y0 + T, oz + az, mats.axisRed)));
+
+        if (layout === 'familias') {
+          addCota(c, [ox, y0 + 2, oz - 6], [ox + 22, y0 + 2, oz - 6], '22 cm', 0x1d4ed8, [0, 4, -2]);
+          addCota(c, [ox + 22, y0 + 2, oz - 6], [ox + 56, y0 + 2, oz - 6], 'Vano 34 cm', 0xea580c, [0, 4, -2]);
+          addCota(c, [ox + 56, y0 + 2, oz - 6], [ox + 80, y0 + 2, oz - 6], '24 cm', 0x1d4ed8, [0, 4, -2]);
+          addCota(c, [ox - 6, y0 + 2, oz], [ox - 6, y0 + 2, oz + 40], '40 cm', 0x1d4ed8, [-10, 3, 0]);
+          addCota(c, [ox + 86, y0 + 2, oz], [ox + 86, y0 + 2, oz + D_balcon], `${D_balcon} cm`, 0x1d4ed8, [10, 3, 0]);
+          addCota(c, [ox + 52, y0 + 2, oz + 40], [ox + 52, y0 + 2, oz + D_balcon], `Saliente ${run} cm`, 0xea580c, [-14, 3, 2]);
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // F3: PLATAFORMA CENTRAL (80 x 40 x 1.5 cm)
+      // -----------------------------------------------------------------------
+      placeFamily('F3', (g, c) => {
+        const ox = layout === 'familias' ? -40 : asmOX;
+        const oz = layout === 'familias' ? -24 : asmOZ;
+        const y0 = layout === 'familias' ? 2 : yN2Bot + 16 * e;
+
+        g.add(boxAt(80, T, 40, ox, y0, oz, mats.boardB, {
+          fam: 'F3', name: 'F3 · Plataforma Central (Nivel 2)',
+          dims: '80.0 × 40.0 × 1.5 cm',
+          note: 'Recibe 4 postes abajo (X=11, 68; Z=8, 32), huella cueva 32×32 a la izq. y poste cama der. (X=64, Z=16).',
+        }));
+
+        // Dashed Cave Footprint (32 x 32 at X=4..36, Z=4..36)
+        const fpPts = [
+          new THREE.Vector3(ox + 4, y0 + T + 0.2, oz + 4),
+          new THREE.Vector3(ox + 36, y0 + T + 0.2, oz + 4),
+          new THREE.Vector3(ox + 36, y0 + T + 0.2, oz + 36),
+          new THREE.Vector3(ox + 4, y0 + T + 0.2, oz + 36),
+          new THREE.Vector3(ox + 4, y0 + T + 0.2, oz + 4),
+        ];
+        const fpLine = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(fpPts),
+          new THREE.LineDashedMaterial({ color: 0x1d4ed8, dashSize: 2.5, gapSize: 1.5 })
+        );
+        fpLine.computeLineDistances();
+        g.add(fpLine);
+
+        // 4 lower axes + 1 upper right bed axis (X=64, Z=16)
+        [[11, 8], [11, 32], [68, 8], [68, 32]].forEach(([ax, az]) => g.add(axisMarker(ox + ax, y0 + T, oz + az, mats.axisRed)));
+        const topAxis = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 0.3, 18), new THREE.MeshBasicMaterial({ color: 0x1d4ed8 }));
+        topAxis.position.set(ox + 64, y0 + T + 0.2, oz + 16);
+        g.add(topAxis);
+
+        if (layout === 'familias') {
+          addCota(c, [ox, y0 + 2, oz + 46], [ox + 80, y0 + 2, oz + 46], '80 cm', 0x1d4ed8, [0, 3, 2]);
+          addCota(c, [ox + 86, y0 + 2, oz], [ox + 86, y0 + 2, oz + 40], '40 cm', 0x1d4ed8, [8, 3, 0]);
+          addCota(c, [ox + 4, y0 + 4, oz + 20], [ox + 36, y0 + 4, oz + 20], 'Huella 32×32', 0xea580c, [0, 6, 0]);
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // F4: ESCALERA RASCADORA
+      // -----------------------------------------------------------------------
+      placeFamily('F4', (g, c) => {
+        const ladGrp = new THREE.Group();
+        const cx = layout === 'familias' ? 0 : asmOX + 68;
+        const botY = layout === 'familias' ? 1 : yN1Top + 8 * e;
+        const topY = botY + rise;
+        const topZ = layout === 'familias' ? -run / 2 - 4 : asmOZ + 40;
+        const botZ = topZ + run;
+
+        ladGrp.position.set(cx, (botY + topY) / 2, (topZ + botZ) / 2);
+        ladGrp.rotation.x = ladderAngleRad;
+
+        const board = new THREE.Mesh(new THREE.BoxGeometry(16, T, ladderLen), mats.boardA);
+        tagSelectable(board, {
+          fam: 'F4', name: 'F4 · Tabla Escalera Rascadora',
+          dims: `${ladderLen.toFixed(1)} × 16.0 × 1.5 cm (${ladderAngleDeg.toFixed(1)}°)`,
+          note: `Sube ${rise.toFixed(1)} cm en ${run} cm de base horizontal. Fijar con 2 escuadras en L.`,
+        });
+        ladGrp.add(board);
+
+        // 4 Rungs (16 x 3 x 1.5)
+        for (let i = 1; i <= 4; i++) {
+          const frac = i / 5 - 0.5;
+          const rung = new THREE.Mesh(new THREE.BoxGeometry(16, T, 3), mats.boardB);
+          rung.position.set(0, T + 5 * e, frac * ladderLen);
+          tagSelectable(rung, {
+            fam: 'F4', name: `F4 · Peldaño #${i}`,
+            dims: '16.0 × 3.0 × 1.5 cm',
+            note: 'Atornillar sobre la escalera espaciados uniformemente.',
+          });
+          ladGrp.add(rung);
+        }
+
+        // 2 Metallic L-Brackets at top end
+        [-5.5, 5.5].forEach((bx) => {
+          const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.2, 0.35), mats.metal);
+          b1.position.set(bx, -T / 2 - 1.5, -ladderLen / 2 + 1.2);
+          ladGrp.add(b1);
+        });
+        g.add(ladGrp);
+
+        if (layout === 'familias') {
+          // Dashed right triangle guide
+          const triPts = [
+            new THREE.Vector3(cx + 12, botY, botZ),
+            new THREE.Vector3(cx + 12, botY, topZ),
+            new THREE.Vector3(cx + 12, topY, topZ),
+          ];
+          const triLine = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(triPts),
+            new THREE.LineDashedMaterial({ color: 0xea580c, dashSize: 2, gapSize: 1.5 })
+          );
+          triLine.computeLineDistances();
+          c.add(triLine);
+
+          addCota(c, [cx + 14, botY, topZ], [cx + 14, topY, topZ], `H: ${rise.toFixed(1)} cm`, 0x1d4ed8, [12, 0, 0]);
+          addCota(c, [cx + 12, botY, topZ], [cx + 12, botY, botZ], `Base: ${run} cm`, 0x1d4ed8, [12, -1, 4]);
+          addCota(c, [cx - 12, botY, botZ], [cx - 12, topY, topZ], `${ladderLen.toFixed(1)}cm · ${ladderAngleDeg.toFixed(0)}°`, 0xea580c, [-14, 4, 0]);
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // F5: CUEVA / CASITA (32 x 32 x 31.5 cm)
+      // -----------------------------------------------------------------------
+      placeFamily('F5', (g, c) => {
+        const ox = layout === 'familias' ? -16 : asmOX + 4;
+        const oz = layout === 'familias' ? -18 : asmOZ + 4;
+        const y0 = layout === 'familias' ? 0.5 : yN2Top + 22 * e;
+
+        // 2 Side Walls (32 x 30 x 1.5)
+        g.add(boxAt(T, 30, 32, ox - 8 * e, y0, oz, mats.boardA, {
+          fam: 'F5', name: 'F5 · Pared Lateral Izq. Cueva', dims: '32.0 × 30.0 × 1.5 cm',
+          note: 'Cubre el fondo completo de la cueva.',
+        }));
+        g.add(boxAt(T, 30, 32, ox + 32 - T + 8 * e, y0, oz, mats.boardA, {
+          fam: 'F5', name: 'F5 · Pared Lateral Der. Cueva', dims: '32.0 × 30.0 × 1.5 cm',
+          note: 'Cubre el fondo completo de la cueva.',
+        }));
+
+        // Back Wall (29 x 30 x 1.5)
+        g.add(boxAt(29, 30, T, ox + T, y0, oz - 8 * e, mats.boardA, {
+          fam: 'F5', name: 'F5 · Pared Trasera Cueva', dims: '29.0 × 30.0 × 1.5 cm',
+          note: 'Encaja por dentro entre las dos paredes laterales.',
+        }));
+
+        // Front Wall with Arch (29 x 30 x 1.5)
+        const front = createArchWall(29, 30, T, mats.boardA);
+        front.position.set(ox + T, y0, oz + 32 - T + 10 * e);
+        tagSelectable(front, {
+          fam: 'F5', name: 'F5 · Pared Frontal con Arco', dims: '29.0 × 30.0 × 1.5 cm (Arco 18 × 20 cm)',
+          note: 'Entrada calada en arco centrado de 18 cm de ancho × 20 cm de alto.',
+        });
+        g.add(front);
+
+        // 4 Internal Pine Corner Posts (2 x 2 x 30)
+        [[T, T], [32 - T - 2, T], [T, 32 - T - 2], [32 - T - 2, 32 - T - 2]].forEach(([px, pz]) => {
+          g.add(boxAt(2, 30, 2, ox + px, y0 + 2 * e, oz + pz, mats.pine, {
+            fam: 'F5', name: 'F5 · Listón Interno de Pino (×4)', dims: '2.0 × 2.0 × 30.0 cm',
+            note: 'Encolar y atornillar en las 4 esquinas internas para absorber la palanca del poste superior.',
+          }));
+        });
+
+        // Roof (32 x 32 x 1.5)
+        g.add(boxAt(32, T, 32, ox, y0 + 30 + 10 * e, oz, mats.boardB, {
+          fam: 'F5', name: 'F5 · Techo de Cueva', dims: '32.0 × 32.0 × 1.5 cm',
+          note: 'Eje central en 16 × 16 cm para fijar el poste de la cama superior izquierda.',
+        }));
+        g.add(axisMarker(ox + 16, y0 + 30 + T + 10 * e, oz + 16, mats.axisRed));
+
+        if (layout === 'familias') {
+          addCota(c, [ox, y0, oz + 38], [ox + 32, y0, oz + 38], '32 cm', 0x1d4ed8, [0, 3, 2]);
+          addCota(c, [ox + 38, y0, oz], [ox + 38, y0, oz + 32], '32 cm', 0x1d4ed8, [8, 3, 0]);
+          addCota(c, [ox - 8, y0, oz], [ox - 8, y0 + 31.5, oz], '31.5 cm', 0x1d4ed8, [-10, 0, 0]);
+          addCota(c, [ox + 7, y0 + 10, oz + 34], [ox + 25, y0 + 10, oz + 34], 'Arco 18×20', 0xea580c, [0, 8, 4]);
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // F6: CAMAS SUPERIORES (IZQ EN U + DER EN L)
+      // -----------------------------------------------------------------------
+      placeFamily('F6', (g, c) => {
+        // Cama Izq (35x35, U-rim)
+        const lx = layout === 'familias' ? -46 : asmOX + 2.5;
+        const lz = layout === 'familias' ? -20 : asmOZ + 2.5;
+        const ly = layout === 'familias' ? 1 : yCamaIzqBot + 36 * e;
+
+        g.add(boxAt(35, T, 35, lx, ly, lz, mats.boardA, {
+          fam: 'F6', name: 'F6 · Cama Izquierda (Base en U)', dims: '35.0 × 35.0 × 1.5 cm',
+          note: 'Fijar al centro con 3 tornillos en triángulo para evitar que gire.',
+        }));
+        g.add(boxAt(32 - 0.4, 2, 33.5 - 0.4, lx + T + 0.2, ly + T + 3 * e, lz + T + 0.2, mats.cushion, {
+          fam: 'F6', name: 'F6 · Cojín Cama Izquierda', dims: '32.0 × 33.5 × 2.0 cm',
+          note: 'Espuma de 2 cm forrada en tela peluche.',
+        }));
+        // U rims
+        g.add(boxAt(T, 8, 35, lx - 5 * e, ly + T + 6 * e, lz, mats.boardB, { fam: 'F6', name: 'F6 · Borde Lat. Izq. (Cama Izq)', dims: '35.0 × 8.0 × 1.5 cm', note: 'Atornillar desde abajo.' }));
+        g.add(boxAt(T, 8, 35, lx + 35 - T + 5 * e, ly + T + 6 * e, lz, mats.boardB, { fam: 'F6', name: 'F6 · Borde Lat. Der. (Cama Izq)', dims: '35.0 × 8.0 × 1.5 cm', note: 'Atornillar desde abajo.' }));
+        g.add(boxAt(32, 8, T, lx + T, ly + T + 6 * e, lz - 5 * e, mats.boardB, { fam: 'F6', name: 'F6 · Borde Trasero (Cama Izq)', dims: '32.0 × 8.0 × 1.5 cm', note: 'Encaja entre los laterales.' }));
+
+        // 3 triangle screw dots on center of left bed
+        [[0, -2], [-2, 1.5], [2, 1.5]].forEach(([dx, dz]) => {
+          const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.25, 12), mats.axisRed);
+          dot.position.set(lx + 17.5 + dx, ly + T + 2.2 + 3 * e, lz + 17.5 + dz);
+          g.add(dot);
+        });
+
+        // Cama Der (32x32, L-rim)
+        const rx = layout === 'familias' ? 12 : asmOX + 48;
+        const rz = layout === 'familias' ? -18 : asmOZ + 0;
+        const ry = layout === 'familias' ? 1 : yCamaDerBot + 28 * e;
+
+        g.add(boxAt(32, T, 32, rx, ry, rz, mats.boardA, {
+          fam: 'F6', name: 'F6 · Cama Derecha (Base en L)', dims: '32.0 × 32.0 × 1.5 cm',
+          note: 'Frente e izquierda libres para pasar caminando desde el techo de la cueva.',
+        }));
+        g.add(boxAt(30.5 - 0.4, 2, 30.5 - 0.4, rx + 0.2, ry + T + 3 * e, rz + T + 0.2, mats.cushion, {
+          fam: 'F6', name: 'F6 · Cojín Cama Derecha', dims: '30.5 × 30.5 × 2.0 cm',
+          note: 'Espuma de 2 cm forrada en peluche.',
+        }));
+        // L rims: back (32x8) + right (30.5x8)
+        g.add(boxAt(32, 8, T, rx, ry + T + 6 * e, rz - 5 * e, mats.boardB, { fam: 'F6', name: 'F6 · Borde Trasero (Cama Der)', dims: '32.0 × 8.0 × 1.5 cm', note: 'Forma la L junto al borde derecho.' }));
+        g.add(boxAt(T, 8, 30.5, rx + 32 - T + 5 * e, ry + T + 6 * e, rz + T, mats.boardB, { fam: 'F6', name: 'F6 · Borde Lat. Der. (Cama Der)', dims: '30.5 × 8.0 × 1.5 cm', note: 'Atornillar desde abajo.' }));
+
+        if (layout === 'familias') {
+          addCota(c, [lx, 1, lz + 40], [lx + 35, 1, lz + 40], 'Izq: 35×35', 0x1d4ed8, [0, 3, 2]);
+          addCota(c, [rx, 1, rz + 38], [rx + 32, 1, rz + 38], 'Der: 32×32 (L)', 0x1d4ed8, [0, 3, 2]);
+          addCota(c, [rx + 37, ry + T, rz], [rx + 37, ry + T + 8, rz], 'Borde 8 cm', 0xea580c, [10, 0, 0]);
+        }
+      });
+
+      // -----------------------------------------------------------------------
+      // F7: POSTES DE CARTÓN, TAPONES Y ESPÁRRAGOS
+      // -----------------------------------------------------------------------
+      placeFamily('F7', (g, c) => {
+        function addSinglePost(x, yBot, h, z, title, note, withStud = false) {
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(rTubo, rTubo, h, 24), mats.post);
+          p.position.set(x, yBot + h / 2, z);
+          tagSelectable(p, { fam: 'F7', name: title, dims: `Ø ${D_tubo.toFixed(1)} × ${h} cm`, note });
+          g.add(p);
+
+          // Wood plugs (slide out with explosion)
+          if (explosion > 0 || mode !== 'tapizado') {
+            const plugGeo = new THREE.CylinderGeometry(rTubo - 0.7, rTubo - 0.7, 2.2, 18);
+            const pBot = new THREE.Mesh(plugGeo, mats.plug);
+            pBot.position.set(x, yBot + 1.1 - 4 * e, z);
+            g.add(pBot);
+            const pTop = new THREE.Mesh(plugGeo, mats.plug);
+            pTop.position.set(x, yBot + h - 1.1 + 4 * e, z);
+            g.add(pTop);
+          }
+
+          if (withStud) {
+            const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 9, 10), mats.metal);
+            stud.position.set(x, yBot + h + 2 + 5 * e, z);
+            g.add(stud);
+          }
+        }
+
+        if (layout === 'familias') {
+          // Arranged in a neat catalog row: 4 low (30), 4 mid (H_medio), 2 high (40)
+          const step = D_tubo + 3.5;
+          const startX = -((9 * step) / 2);
+          for (let i = 0; i < 4; i++) {
+            addSinglePost(startX + i * step, 0.5, 30, 0, `F7 · Poste Bajo #${i + 1}`, 'Entre base doble y Nivel 1. Lleva espárrago doble rosca arriba.', true);
+          }
+          for (let i = 0; i < 4; i++) {
+            addSinglePost(startX + (4 + i) * step, 0.5, H_medio, 0, `F7 · Poste Medio #${i + 1}`, 'Entre Nivel 1 y Plataforma Central.', false);
+          }
+          for (let i = 0; i < 2; i++) {
+            addSinglePost(startX + (8 + i) * step, 0.5, 40, 0, `F7 · Poste Alto #${i + 1}`, 'Sostienen las 2 camas superiores.', false);
+          }
+
+          addCota(c, [startX - 5, 0.5, 0], [startX - 5, 30.5, 0], '4× 30 cm', 0x1d4ed8, [-8, 0, 0]);
+          addCota(c, [startX + 5.5 * step, 0.5, -10], [startX + 5.5 * step, 0.5 + H_medio, -10], `4× ${H_medio} cm`, 0xea580c, [0, 8, -4]);
+          addCota(c, [startX + 9 * step + 7, 0.5, 0], [startX + 9 * step + 7, 40.5, 0], '2× 40 cm', 0x1d4ed8, [10, 0, 0]);
+          addCota(c, [startX - rTubo, 1, 12], [startX + rTubo, 1, 12], `Ø ${D_tubo} cm`, 0xea580c, [0, 3, 6]);
+        } else {
+          // Assembled positions
+          const axes4 = [[11, 8], [11, 32], [68, 8], [68, 32]];
+          axes4.forEach(([ax, az], i) => {
+            addSinglePost(asmOX + ax, yBaseTop + 4 * e, 30, asmOZ + az, `Poste Bajo #${i + 1}`, 'Eje alineado.', true);
+            addSinglePost(asmOX + ax, yN1Top + 12 * e, H_medio, asmOZ + az, `Poste Medio #${i + 1}`, 'Eje alineado.', false);
+          });
+          addSinglePost(asmOX + 20, yCuevaRoof + 30 * e, 40, asmOZ + 20, 'Poste Alto Izq.', 'Sobre techo de cueva.', false);
+          addSinglePost(asmOX + 64, yN2Top + 22 * e, 40, asmOZ + 16, 'Poste Alto Der.', 'Sobre plataforma central.', false);
+        }
+      });
+
+      // Overall dimensions in Assembled Mode
+      if (layout === 'armado') {
+        const gCotas = new THREE.Group();
+        addCota(gCotas, [asmOX - 12, 0, 0], [asmOX - 12, totalH, 0], `H = ${totalH.toFixed(1)} cm`, 0xea580c, [-14, 0, 0]);
+        addCota(gCotas, [asmOX, 1, asmOZ + D_balcon + 10], [asmOX + 80, 1, asmOZ + D_balcon + 10], 'Ancho: 80 cm', 0x1d4ed8, [0, 3, 4]);
+        addCota(gCotas, [asmOX + 90, 1, asmOZ], [asmOX + 90, 1, asmOZ + D_balcon], `Fondo: ${D_balcon} cm`, 0x1d4ed8, [12, 3, 0]);
+        rootGroup.add(gCotas);
+      }
+
+      // =======================================================================
+      // 7. UPDATE SHOPPING SUMMARY
+      // =======================================================================
+      const areaCm2 =
+        2 * (80 * D_balcon) +
+        (22 * 40) + (24 * D_balcon) +
+        (80 * 40) +
+        (ladderLen * 16) + 4 * (16 * 3) +
+        (32 * 32) + 2 * (32 * 30) + 2 * (29 * 30) +
+        (35 * 35) + 2 * (35 * 8) + (32 * 8) +
+        (32 * 32) + (32 * 8) + (30.5 * 8);
+
+      const totalPostsCm = 4 * 30 + 4 * H_medio + 2 * 40;
+      const sisal6m = Math.ceil((((totalPostsCm / 0.6) * Math.PI * (D_tubo + 0.6)) / 100) * 1.05);
+
+      document.getElementById('sum-mdf').textContent = `${(areaCm2 / 10000).toFixed(2)} m²`;
+      document.getElementById('sum-sisal').textContent = `~${sisal6m} m`;
+      document.getElementById('sum-escalera').textContent = `${ladderLen.toFixed(1)} cm · ${ladderAngleDeg.toFixed(0)}°`;
+    }
+
+    // =========================================================================
+    // 8. FAMILY SPEC SHEETS & CAMERA NAVIGATION
+    // =========================================================================
+    function getFamilySpecHTML(key) {
+      const { D_balcon, H_medio, D_tubo } = state;
+      const rise = H_medio + T;
+      const run = D_balcon - 40;
+      const len = Math.hypot(rise, run).toFixed(1);
+      const ang = ((Math.atan2(rise, run) * 180) / Math.PI).toFixed(1);
+
+      const specs = {
+        F1: {
+          title: 'F1 · Base Inferior Doble',
+          rows: [
+            ['2 uds', 'Base Inferior', `80.0 × ${D_balcon} × 1.5 cm`],
+          ],
+          note: 'Encolar y atornillar ambas tablas (3.0 cm total). Ejes de postes en X=11 y 68 cm (57 cm entre sí) y Z=8 y 32 cm desde atrás (24 cm).',
+        },
+        F2: {
+          title: 'F2 · Nivel 1 (Plataformas + Hamaca)',
+          rows: [
+            ['1 ud', 'Plat. Izquierda', '22.0 × 40.0 × 1.5 cm'],
+            ['1 ud', 'Plat. Der. (Balcón)', `24.0 × ${D_balcon} × 1.5 cm`],
+            ['1 ud', 'Hamaca de Tela', 'Vano 34.0 × 40.0 cm'],
+          ],
+          note: `El balcón derecho sobresale ${run} cm al frente sin techo encima para recibir el arranque de la escalera.`,
+        },
+        F3: {
+          title: 'F3 · Plataforma Central (Nivel 2)',
+          rows: [
+            ['1 ud', 'Plataforma Central', '80.0 × 40.0 × 1.5 cm'],
+          ],
+          note: 'Recibe los 4 postes medios abajo (X=11, 68; Z=8, 32), la cueva a la izquierda (huella 32×32 cm, margen 4 cm) y el poste derecho arriba (X=64, Z=16).',
+        },
+        F4: {
+          title: 'F4 · Escalera Rascadora',
+          rows: [
+            ['1 ud', 'Tabla Escalera', `${len} × 16.0 × 1.5 cm`],
+            ['4 uds', 'Peldaños', '16.0 × 3.0 × 1.5 cm'],
+            ['2 uds', 'Escuadras en L', 'Metálicas (arriba)'],
+          ],
+          note: `Altura (rise): ${rise.toFixed(1)} cm · Base (run): ${run} cm · Inclinación real: ${ang}°.`,
+        },
+        F5: {
+          title: 'F5 · Cueva / Casita (32×32×31.5)',
+          rows: [
+            ['1 ud', 'Techo Cueva', '32.0 × 32.0 × 1.5 cm'],
+            ['2 uds', 'Paredes Laterales', '32.0 × 30.0 × 1.5 cm'],
+            ['1 ud', 'Pared Trasera', '29.0 × 30.0 × 1.5 cm'],
+            ['1 ud', 'Pared Frontal', '29.0 × 30.0 (Arco 18×20)'],
+            ['4 uds', 'Listones Pino', '2.0 × 2.0 × 30.0 cm'],
+          ],
+          note: 'Los 4 listones de pino internos refuerzan las esquinas para absorber la palanca del poste superior.',
+        },
+        F6: {
+          title: 'F6 · Camas Superiores',
+          rows: [
+            ['1 ud', 'Base Cama Izq (U)', '35.0 × 35.0 × 1.5 cm'],
+            ['3 uds', 'Bordes Cama Izq', '2×(35×8) + 1×(32×8)'],
+            ['1 ud', 'Base Cama Der (L)', '32.0 × 32.0 × 1.5 cm'],
+            ['2 uds', 'Bordes Cama Der', '32×8 + 30.5×8 cm'],
+            ['2 uds', 'Cojines Espuma', 'Grosor 2.0 cm'],
+          ],
+          note: 'Fijar cada cama con 3 tornillos en triángulo al tapón para evitar giros. La cama derecha en "L" deja paso libre desde la cueva.',
+        },
+        F7: {
+          title: 'F7 · Postes, Tapones y Herrajes',
+          rows: [
+            ['4 uds', 'Postes Bajos', `Ø ${D_tubo} × 30.0 cm`],
+            ['4 uds', 'Postes Medios', `Ø ${D_tubo} × ${H_medio}.0 cm`],
+            ['2 uds', 'Postes Altos', `Ø ${D_tubo} × 40.0 cm`],
+            ['20 uds', 'Tapones Madera', 'Según Ø interno'],
+            ['4 uds', 'Espárragos 5/16"', 'Doble rosca + 8 T-nuts'],
+          ],
+          note: 'Sellar cantos de tubos de cartón con colbón antes de meter tapones. Fijar cada tapón con 3 tornillos laterales.',
+        },
+      };
+      return specs[key];
+    }
+
+    let camAnim = null;
+    function flyTo(pos, target) {
+      camAnim = {
+        sPos: camera.position.clone(),
+        ePos: new THREE.Vector3(...pos),
+        sTgt: controls.target.clone(),
+        eTgt: new THREE.Vector3(...target),
+        t: 0,
+      };
+    }
+
+    function selectFamily(key) {
+      state.activeFamily = key;
+      document.querySelectorAll('.fam-btn').forEach((b) => {
+        const isSel = b.dataset.fam === key;
+        b.className = isSel
+          ? 'fam-btn shrink-0 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-900 text-white transition'
+          : 'fam-btn shrink-0 px-2.5 py-1.5 text-xs font-semibold rounded-xl text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition';
+      });
+
+      const panel = document.getElementById('spec-panel');
+      if (key === 'ALL') {
+        panel.classList.add('hidden');
+        if (state.layout === 'familias') flyTo([0, 260, 340], [0, 10, 0]);
+        else flyTo([135, 115, 165], [0, 72, 0]);
+        return;
+      }
+
+      // Show Spec Sheet
+      const info = getFamilySpecHTML(key);
+      document.getElementById('spec-kicker').textContent = 'FICHA TÉCNICA DE FAMILIA';
+      document.getElementById('spec-title').textContent = info.title;
+      const rowsHtml = info.rows.map(([qty, name, dim]) => `
+        <tr class="border-b border-slate-200/80 last:border-0">
+          <td class="py-1.5 pr-2 font-mono-tech font-bold text-blue-700 whitespace-nowrap">${qty}</td>
+          <td class="py-1.5 pr-2 font-medium text-slate-800">${name}</td>
+          <td class="py-1.5 font-mono-tech text-slate-600 text-right whitespace-nowrap">${dim}</td>
+        </tr>
+      `).join('');
+      document.getElementById('spec-body').innerHTML = `
+        <table class="w-full text-[11px]"><tbody>${rowsHtml}</tbody></table>
+        <p class="bg-blue-50/80 border border-blue-200/70 rounded-lg p-2.5 text-[11px] text-slate-700 leading-relaxed">${info.note}</p>
+      `;
+      panel.classList.remove('hidden');
+
+      if (state.layout === 'familias') {
+        const s = FAMILY_SLOTS[key];
+        flyTo([s.x + 55, 85, s.z + 115], [s.x, 16, s.z]);
+      } else {
+        flyTo([135, 115, 165], [0, 72, 0]);
+      }
+    }
+
+    // =========================================================================
+    // 9. RAYCASTER (CLICK INDIVIDUAL 3D PIECE)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPt = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => { downPt = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(selectableMeshes, false);
+
+      if (selectedMesh && selectedMesh.material && selectedMesh.material.emissive && savedEmissive !== null) {
+        selectedMesh.material.emissive.setHex(savedEmissive);
+      }
+      selectedMesh = null;
+
+      if (hits.length > 0) {
+        const hit = hits[0].object;
+        selectedMesh = hit;
+        if (hit.material && hit.material.emissive) {
+          savedEmissive = hit.material.emissive.getHex();
+          hit.material = hit.material.clone();
+          hit.material.emissive.setHex(0xc2410c);
+        }
+        document.getElementById('spec-kicker').textContent = `PIEZA INDIVIDUAL · ${hit.userData.fam}`;
+        document.getElementById('spec-title').textContent = hit.userData.name;
+        document.getElementById('spec-body').innerHTML = `
+          <div class="font-mono-tech text-xs font-bold bg-slate-100 text-blue-800 px-3 py-2 rounded-lg border border-slate-200">
+            ${hit.userData.dims}
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed">${hit.userData.note}</p>
+        `;
+        document.getElementById('spec-panel').classList.remove('hidden');
+      }
+    });
+
+    // =========================================================================
+    // 10. UI EVENTS
+    // =========================================================================
+    const btnFam = document.getElementById('btn-layout-familias');
+    const btnArm = document.getElementById('btn-layout-armado');
+
+    function setLayout(newLayout) {
+      state.layout = newLayout;
+      if (newLayout === 'familias') {
+        btnFam.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white shadow-sm transition flex items-center gap-1.5';
+        btnArm.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-700 hover:bg-slate-200/70 transition flex items-center gap-1.5';
+        buildScene();
+        selectFamily('ALL');
+      } else {
+        btnArm.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-700 text-white shadow-sm transition flex items-center gap-1.5';
+        btnFam.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-700 hover:bg-slate-200/70 transition flex items-center gap-1.5';
+        buildScene();
+        selectFamily('ALL');
+      }
+    }
+    btnFam.addEventListener('click', () => setLayout('familias'));
+    btnArm.addEventListener('click', () => setLayout('armado'));
+
+    document.querySelectorAll('.fam-btn').forEach((b) => {
+      b.addEventListener('click', () => selectFamily(b.dataset.fam));
+    });
+
+    document.getElementById('close-spec-btn').addEventListener('click', () => {
+      document.getElementById('spec-panel').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.mode-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.mode = b.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach((x) => {
+          x.className = 'mode-btn py-1.5 px-1.5 text-[11px] font-semibold rounded-lg text-slate-600 hover:bg-slate-200/70 transition';
+        });
+        b.className = 'mode-btn py-1.5 px-1.5 text-[11px] font-semibold rounded-lg bg-blue-700 text-white shadow-sm transition';
+        buildScene();
+      });
+    });
+
+    document.getElementById('toggle-cotas').addEventListener('change', (e) => {
+      state.showCotas = e.target.checked;
+      buildScene();
+    });
+
+    document.getElementById('slider-balcon').addEventListener('input', (e) => {
+      state.D_balcon = parseInt(e.target.value, 10);
+      document.getElementById('val-balcon').textContent = `${state.D_balcon} cm`;
+      buildScene();
+      if (state.activeFamily !== 'ALL') selectFamily(state.activeFamily);
+    });
+
+    document.getElementById('slider-hmedio').addEventListener('input', (e) => {
+      state.H_medio = parseInt(e.target.value, 10);
+      document.getElementById('val-hmedio').textContent = `${state.H_medio} cm`;
+      buildScene();
+      if (state.activeFamily !== 'ALL') selectFamily(state.activeFamily);
+    });
+
+    document.getElementById('slider-tubo').addEventListener('input', (e) => {
+      state.D_tubo = parseFloat(e.target.value);
+      document.getElementById('val-tubo').textContent = `${state.D_tubo.toFixed(1)} cm`;
+      buildScene();
+      if (state.activeFamily !== 'ALL') selectFamily(state.activeFamily);
+    });
+
+    document.getElementById('slider-explosion').addEventListener('input', (e) => {
+      state.explosion = parseInt(e.target.value, 10);
+      document.getElementById('val-explosion').textContent = `${state.explosion}%`;
+      buildScene();
+    });
+
+    // Sidebar Toggle
+    const sidebar = document.getElementById('cad-sidebar');
+    const iconClose = document.getElementById('icon-panel-close');
+    const iconOpen = document.getElementById('icon-panel-open');
+    let panelOpen = window.innerWidth >= 820;
+    function syncSidebar() {
+      sidebar.classList.toggle('translate-x-[120%]', !panelOpen);
+      iconClose.classList.toggle('hidden', !panelOpen);
+      iconOpen.classList.toggle('hidden', panelOpen);
+    }
+    syncSidebar();
+    document.getElementById('toggle-panel-btn').addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      syncSidebar();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 11. ANIMATION LOOP
+    // =========================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      if (camAnim) {
+        camAnim.t += 0.055;
+        const k = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+        camera.position.lerpVectors(camAnim.sPos, camAnim.ePos, k);
+        controls.target.lerpVectors(camAnim.sTgt, camAnim.eTgt, k);
+        if (camAnim.t >= 1) camAnim = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = () => {
+      buildScene();
+      animate();
+    };
+  </script>
+</body>
+</html>
+```
