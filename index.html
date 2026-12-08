@@ -1584,29 +1584,29 @@
       const D = state.balconyDepth;
       const sheetM2 = (SHEET_W * SHEET_H) / 10000;
 
-      // Optimal Google OR-Tools CP-SAT (AddNoOverlap2D) layout for D = 60 cm, midPostH = 35 cm:
-      // Packs all 16 pieces (INCLUDING stairs & 4 rungs) into 107.6 x 180.0 cm (91.8% efficiency, 44.1% of sheet!)
-      // leaving a single intact offcut of 136.4 x 180.0 cm (2.46 m² — more than half the sheet intact!).
+      // Optimal Google OR-Tools CP-SAT (AddNoOverlap2D + AddCumulative) layout for D = 60 cm, midPostH = 35 cm:
+      // Ideal for jigsaw (caladora) or CNC: packs all 16 pieces into 103.9 x 180.0 cm (95.1% efficiency!)
+      // leaving a single intact offcut of 140.1 x 180.0 cm (2.52 m²).
       if (D === 60 && state.midPostH === 35) {
         const rects = [
-          { fam: 'F3', short: 'P1',            name: 'Peldaño Escalera #1',                   x: 3.3,  y: 0.0,   w: 16.0, h: 3.0  },
-          { fam: 'F2', short: 'Balcón N1',     name: 'Plataforma Derecha / Balcón N1',        x: 35.9, y: 0.0,   w: 60.0, h: 22.0 },
-          { fam: 'F3', short: 'P3',            name: 'Peldaño Escalera #3',                   x: 0.0,  y: 3.3,   w: 16.0, h: 3.0  },
-          { fam: 'F5', short: 'Front. Arco',   name: 'Pared Frontal Cueva (Arco 18×20)',      x: 0.0,  y: 6.6,   w: 29.0, h: 30.0 },
-          { fam: 'F1', short: 'Base Simple',   name: 'Base Inferior Simple (con patas)',      x: 29.5, y: 22.3,  w: 78.0, h: 60.0 },
-          { fam: 'F2', short: 'Plat. Izq.',    name: 'Plataforma Izquierda N1',               x: 0.0,  y: 36.9,  w: 22.0, h: 40.0 },
-          { fam: 'F3', short: 'P2',            name: 'Peldaño Escalera #2',                   x: 22.3, y: 62.6,  w: 3.0,  h: 16.0 },
-          { fam: 'F5', short: 'Tras. Cueva',   name: 'Pared Trasera Cueva',                   x: 0.0,  y: 78.9,  w: 29.0, h: 30.0 },
-          { fam: 'F3', short: 'Rampa Escalera',name: 'Tabla Rampa / Escalera (N1 → N2)',      x: 29.3, y: 82.6,  w: 40.9, h: 16.0 },
-          { fam: 'F5', short: 'Lat. Cueva 1',  name: 'Pared Lateral Cueva #1',                x: 72.6, y: 82.6,  w: 32.0, h: 30.0 },
-          { fam: 'F4', short: 'Plat. Central', name: 'Plataforma Central N2',                 x: 32.3, y: 102.0, w: 40.0, h: 78.0 },
-          { fam: 'F6', short: 'Cama Der.',     name: 'Base Cama Derecha (sin listones)',      x: 0.0,  y: 109.2, w: 32.0, h: 32.0 },
-          { fam: 'F5', short: 'Lat. Cueva 2',  name: 'Pared Lateral Cueva #2',                x: 72.8, y: 112.9, w: 32.0, h: 30.0 },
-          { fam: 'F3', short: 'P4',            name: 'Peldaño Escalera #4',                   x: 3.1,  y: 141.5, w: 16.0, h: 3.0  },
-          { fam: 'F6', short: 'Cama Izq.',     name: 'Base Cama Izquierda (sin listones)',    x: 72.6, y: 145.0, w: 35.0, h: 35.0 },
-          { fam: 'F5', short: 'Techo Cueva',   name: 'Techo de Cueva',                        x: 0.0,  y: 145.7, w: 32.0, h: 32.0 }
+          { fam: 'F1', short: 'Base Simple', name: 'Base Inferior Simple (con patas)', x: 0.0, y: 0.0, w: 60.0, h: 78.0 },
+          { fam: 'F4', short: 'Plat. Central', name: 'Plataforma Central N2', x: 60.3, y: 0.0, w: 40.0, h: 78.0 },
+          { fam: 'F3', short: 'P4', name: 'Peldaño Escalera #4', x: 100.6, y: 4.7, w: 3.0, h: 16.0 },
+          { fam: 'F5', short: 'Lat. Cueva 1', name: 'Pared Lateral Cueva #1', x: 0.0, y: 78.3, w: 32.0, h: 30.0 },
+          { fam: 'F5', short: 'Techo Cueva', name: 'Techo de Cueva', x: 38.6, y: 78.3, w: 32.0, h: 32.0 },
+          { fam: 'F6', short: 'Cama Der.', name: 'Base Cama Derecha (sin listones)', x: 70.9, y: 78.3, w: 32.0, h: 32.0 },
+          { fam: 'F3', short: 'P2', name: 'Peldaño Escalera #2', x: 0.0, y: 108.6, w: 16.0, h: 3.0 },
+          { fam: 'F3', short: 'Rampa Escalera', name: 'Tabla Rampa / Escalera (N1 → N2)', x: 22.3, y: 108.6, w: 16.0, h: 40.9 },
+          { fam: 'F6', short: 'Cama Izq.', name: 'Base Cama Izquierda (sin listones)', x: 38.6, y: 110.6, w: 35.0, h: 35.0 },
+          { fam: 'F5', short: 'Tras. Cueva', name: 'Pared Trasera Cueva', x: 73.9, y: 110.6, w: 30.0, h: 29.0 },
+          { fam: 'F2', short: 'Balcón N1', name: 'Plataforma Derecha / Balcón N1', x: 0.0, y: 113.0, w: 22.0, h: 60.0 },
+          { fam: 'F2', short: 'Plat. Izq.', name: 'Plataforma Izquierda N1', x: 81.9, y: 139.9, w: 22.0, h: 40.0 },
+          { fam: 'F5', short: 'Lat. Cueva 2', name: 'Pared Lateral Cueva #2', x: 51.6, y: 145.9, w: 30.0, h: 32.0 },
+          { fam: 'F5', short: 'Front. Arco', name: 'Pared Frontal Cueva (Arco 18×20)', x: 22.3, y: 149.8, w: 29.0, h: 30.0 },
+          { fam: 'F3', short: 'P1', name: 'Peldaño Escalera #1', x: 0.5, y: 173.3, w: 16.0, h: 3.0 },
+          { fam: 'F3', short: 'P3', name: 'Peldaño Escalera #3', x: 0.5, y: 176.6, w: 16.0, h: 3.0 }
         ];
-        const maxX = 107.6;
+        const maxX = 103.9;
         const areaM2 = rects.reduce((s, r) => s + (r.w * r.h) / 10000, 0);
         const usedZoneM2 = (maxX * SHEET_H) / 10000;
         const intactOffcutW = SHEET_W - maxX;
