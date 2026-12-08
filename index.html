@@ -663,6 +663,7 @@
       midPostH: 35,          // 32..42 cm
       // Constants
       mdf: 1.5,
+      legH: 10.0,
       width: 78,
       centralDepth: 40,
       lowPostH: 30,
@@ -1018,7 +1019,7 @@
       const topH = state.topPostH;
       const rDiam = state.tubeDiam;
 
-      const yBaseTop = mdf * 2;                     // 3.0 cm
+      const yBaseTop = state.legH + mdf;            // 11.5 cm (patas 10 cm + 1 tabla 1.5 cm)
       const yN1Bot   = yBaseTop + lowH;             // 33.0 cm
       const yN1Top   = yN1Bot + mdf;                // 34.5 cm
       const yN2Bot   = yN1Top + midH;               // 69.5 cm (at midH=35)
@@ -1039,7 +1040,7 @@
 
       // Net MDF area in m²
       const areasCm2 = [
-        2 * (78 * D),                   // Base double
+        1 * (78 * D),                   // Base simple (1 lámina + patas)
         22 * 40,                        // Plat Izq N1
         22 * D,                         // Plat Der N1 (Balcon)
         stairLen * 16 + 4 * (16 * 3),   // Escalera + 4 peldaños
@@ -1072,11 +1073,13 @@
       const sAng = M.stairAngleDeg.toFixed(0);
       return {
         F1: {
-          title: 'F1 — Base Inferior Doble',
-          sub: `Estabilidad principal · 2 tableros encolados (3.0 cm totales)`,
-          note: `Ejes alineados a X = 11 y 67 cm, Z = 8 y 32 cm desde el borde trasero (separación 56 × 24 cm). Perforar con avellanador por debajo.`,
+          title: 'F1 — Base Simple con Patas y Anclaje',
+          sub: `1 tablero MDF 15 mm · Patas de 10 cm para barrer/trapear + anclaje a pared`,
+          note: `Al quitar la doble base se reduce el peso; las 4 patas de 10 cm despejan el piso para limpieza y las escuadras traseras anclan el mueble a la pared para total rigidez.`,
           cuts: [
-            ['Base doble (MDF 15 mm)', '2', `78.0 × ${D}.0 cm`]
+            ['Base simple (MDF 15 mm)', '1', `78.0 × ${D}.0 cm`],
+            ['Patas elevadoras', '4', 'Alto 10.0 cm'],
+            ['Escuadras + chazos pared', '2', 'En L (borde trasero)']
           ]
         },
         F2: {
@@ -1164,27 +1167,37 @@
       const oz = assembledCoords ? -D / 2 : 0;
 
       if (famId === 'F1') {
-        const y0 = 0;
-        const cx = assembledCoords ? 0 : 0;
-        const cz = assembledCoords ? 0 : 0;
-        // Lower slab
+        const y0 = state.legH;
+        const cx = 0;
+        const cz = 0;
+        // Single base slab lifted by 10 cm legs
         addMesh(g, new THREE.BoxGeometry(78, mdf, D), mats.base, cx, y0 + mdf * 0.5, cz, {
-          fam: 'F1', name: 'Base Inferior (Lámina 1)', dim: `78.0 × ${D}.0 × 1.5 cm`,
-          note: 'Capa inferior en contacto con el piso; avellanar las 4 perforaciones de los postes.', edges, xray
+          fam: 'F1', name: 'Base Inferior Simple (MDF 15 mm)', dim: `78.0 × ${D}.0 × 1.5 cm`,
+          note: 'Tablero único elevado 10 cm sobre patas para barrer y trapear debajo. Anclar a la pared con escuadras traseras.', edges, xray
         });
-        // Upper slab
-        addMesh(g, new THREE.BoxGeometry(78, mdf, D), mats.base, cx, y0 + mdf * 1.5, cz, {
-          fam: 'F1', name: 'Base Inferior (Lámina 2)', dim: `78.0 × ${D}.0 × 1.5 cm`,
-          note: 'Encolar y atornillar a la lámina 1 para bajar el centro de gravedad (30 mm totales).', edges, xray
+        // 4 Legs (10 cm high) at corners
+        const legOffX = 33, legOffZ = D / 2 - 6;
+        [[-legOffX, -legOffZ], [legOffX, -legOffZ], [-legOffX, legOffZ], [legOffX, legOffZ]].forEach(([lx, lz], idx) => {
+          addMesh(g, new THREE.CylinderGeometry(1.8, 1.4, y0, 14), mats.metal, lx, y0 / 2, lz, {
+            fam: 'F1', name: `Pata Elevadora #${idx+1}`, dim: 'Alto 10.0 cm',
+            note: 'Permite pasar escoba y trapero debajo del gimnasio sin moverlo.', edges: false
+          });
+        });
+        // 2 Wall-anchor L-brackets at rear edge
+        [-24, 24].forEach((bx, idx) => {
+          addMesh(g, new THREE.BoxGeometry(2.5, 5.0, 1.2), mats.metal, bx, y0 + mdf + 2.5, -D / 2 + 0.6, {
+            fam: 'F1', name: `Anclaje a Pared #${idx+1}`, dim: 'Escuadra L + chazo 1/4"',
+            note: 'Fija el mueble a la pared trasera para compensar la eliminación de la base doble.', pickable: true
+          });
         });
         // Axis markers on top of base
         if (mats.showHardware) {
           state.axesX.forEach(ax => state.axesZ.forEach(az => {
             const mx = ox + ax - (assembledCoords ? 0 : state.width / 2);
             const mz = oz + az - (assembledCoords ? 0 : D / 2);
-            addMesh(g, new THREE.CylinderGeometry(1.1, 1.1, mdf * 2 + 0.6, 12), mats.metal, mx, mdf, mz, {
+            addMesh(g, new THREE.CylinderGeometry(1.1, 1.1, mdf + 0.6, 12), mats.metal, mx, y0 + mdf / 2, mz, {
               fam: 'F1', name: 'Eje Perforación Base', dim: `X=${ax} cm, Z=${az} cm`,
-              note: 'Tornillo madera 3" o espárrago 5/16" con cabeza avellanada por abajo.', pickable: false
+              note: 'Tornillo madera o espárrago 5/16" con cabeza avellanada por abajo.', pickable: false
             });
           }));
         }
@@ -1571,41 +1584,35 @@
       const D = state.balconyDepth;
       const rects = [];
 
-      // Strip 1: y = 0, height = D (60..68 cm)
+      // Strip 1: y = 0, height = D (60..68 cm) — Single base + Balcón + Plat. Central + Plat. Izq + Cama Izq
       let x = 0;
       [
-        { fam: 'F1', short: 'Base 1', name: 'Base Inferior (Lámina 1)', w: 78, h: D },
-        { fam: 'F1', short: 'Base 2', name: 'Base Inferior (Lámina 2)', w: 78, h: D },
-        { fam: 'F2', short: 'Balcón N1', name: 'Plataforma Derecha / Balcón N1', w: 22, h: D }
+        { fam: 'F1', short: 'Base Simple', name: 'Base Inferior Simple (con patas)', w: 78, h: D },
+        { fam: 'F2', short: 'Balcón N1', name: 'Plataforma Derecha / Balcón N1', w: 22, h: D },
+        { fam: 'F4', short: 'Plat. Central', name: 'Plataforma Central N2', w: 78, h: 40 },
+        { fam: 'F2', short: 'Plat. Izq.', name: 'Plataforma Izquierda N1', w: 22, h: 40 },
+        { fam: 'F6', short: 'Cama Izq.', name: 'Base Cama Izquierda (sin listones)', w: 35, h: 35 }
       ].forEach(p => {
         rects.push({ ...p, x, y: 0 });
         x += p.w + KERF;
       });
 
-      // Strip 1 Sub-col A (w = 30): Back & Front cave walls (30 x 29)
-      rects.push({ fam: 'F5', short: 'Tras. Cueva', name: 'Pared Trasera Cueva', x, y: 0, w: 30, h: 29 });
-      rects.push({ fam: 'F5', short: 'Front. Arco', name: 'Pared Frontal Cueva (Arco 18×20)', x, y: 29 + KERF, w: 30, h: 29 });
-      x += 30 + KERF;
-
-      // Strip 1 Sub-col B (w = 32): Side cave wall 2 (32 x 30)
-      rects.push({ fam: 'F5', short: 'Lat. Cueva 2', name: 'Pared Lateral Cueva #2', x, y: 0, w: 32, h: 30 });
-
-      // Strip 2: y = D + KERF, height = 40 cm
+      // Strip 2: y = D + KERF, height = 32 cm — Cama Der + all 5 Cave pieces
       const y2 = D + KERF;
       let x2 = 0;
       [
-        { fam: 'F4', short: 'Plat. Central', name: 'Plataforma Central N2', w: 78, h: 40 },
-        { fam: 'F2', short: 'Plat. Izq.', name: 'Plataforma Izquierda N1', w: 22, h: 40 },
-        { fam: 'F6', short: 'Cama Izq.', name: 'Base Cama Izquierda (sin listones)', w: 35, h: 35 },
         { fam: 'F6', short: 'Cama Der.', name: 'Base Cama Derecha (sin listones)', w: 32, h: 32 },
         { fam: 'F5', short: 'Techo Cueva', name: 'Techo de Cueva', w: 32, h: 32 },
-        { fam: 'F5', short: 'Lat. Cueva 1', name: 'Pared Lateral Cueva #1', w: 30, h: 32 }
+        { fam: 'F5', short: 'Lat. Cueva 1', name: 'Pared Lateral Cueva #1', w: 30, h: 32 },
+        { fam: 'F5', short: 'Lat. Cueva 2', name: 'Pared Lateral Cueva #2', w: 30, h: 32 },
+        { fam: 'F5', short: 'Tras. Cueva', name: 'Pared Trasera Cueva', w: 29, h: 30 },
+        { fam: 'F5', short: 'Front. Arco', name: 'Pared Frontal Cueva (Arco 18×20)', w: 29, h: 30 }
       ].forEach(p => {
         rects.push({ ...p, x: x2, y: y2 });
         x2 += p.w + KERF;
       });
 
-      const maxY = y2 + 40;
+      const maxY = y2 + 32;
       const areaM2 = rects.reduce((s, r) => s + (r.w * r.h) / 10000, 0);
       const sheetM2 = (SHEET_W * SHEET_H) / 10000;
       const intactOffcutH = SHEET_H - maxY;
@@ -1674,7 +1681,7 @@
       ctx.fillText('Plano de Corte Optimizado — Lámina MDF 15 mm (244 × 180 cm)', padL, 50);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '500 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(`12 piezas (sin escalera ni listones) · Área neta: ${plan.areaM2.toFixed(2)} m² (${((plan.areaM2/plan.sheetM2)*100).toFixed(1)}%) · Sierra/kerf: 3 mm · Sobrante intacto: 244 × ${plan.intactOffcutH.toFixed(1)} cm`, padL, 84);
+      ctx.fillText(`11 piezas (base simple, sin escalera ni listones) · Área neta: ${plan.areaM2.toFixed(2)} m² (${((plan.areaM2/plan.sheetM2)*100).toFixed(1)}%) · Sierra/kerf: 3 mm · Sobrante intacto: 244 × ${plan.intactOffcutH.toFixed(1)} cm`, padL, 84);
 
       // Sheet rectangle
       const sx = padL, sy = padT, sw = SHEET_W * px, sh = SHEET_H * px;
@@ -1841,7 +1848,7 @@
             if (fid === 'F1') {
               addDimensionLine(dimsGroup, [cx - 39, 1, zFront], [cx + 39, 1, zFront], '78 cm');
               addDimensionLine(dimsGroup, [cx + 44, 1, -D/2], [cx + 44, 1, D/2], `${D} cm`, 0xf59e0b);
-              addDimensionLine(dimsGroup, [cx - 44, 0, 0], [cx - 44, 3, 0], '3 cm (×2)', 0x10b981);
+              addDimensionLine(dimsGroup, [cx - 44, 0, 0], [cx - 44, state.legH + 1.5, 0], 'Patas 10 + 1.5 cm', 0x10b981);
             } else if (fid === 'F2') {
               addDimensionLine(dimsGroup, [cx - 17, 15, zFront], [cx + 17, 15, zFront], 'Vano 34 cm', 0x10b981);
               addDimensionLine(dimsGroup, [cx + 44, 13, -D/2], [cx + 44, 13, D/2], `Balcón ${D} cm`, 0xf59e0b);
@@ -2039,10 +2046,10 @@
       if (state.viewMode === 'cutplan') {
         const plan = computeCutPlan(computeMetrics());
         titleEl.innerHTML = `<span class="fam-badge">244×180</span>Plano de Corte Optimizado`;
-        subEl.textContent = `12 piezas (sin escalera ni listones) · ${plan.areaM2.toFixed(2)} m² (${((plan.areaM2/plan.sheetM2)*100).toFixed(1)}% de lámina)`;
+        subEl.textContent = `11 piezas (base simple, sin escalera ni listones) · ${plan.areaM2.toFixed(2)} m² (${((plan.areaM2/plan.sheetM2)*100).toFixed(1)}% de lámina)`;
         bodyEl.innerHTML = `
           <div class="piece-note">
-            <b>Cortes rectos de guillotina (2 franjas):</b> Franja 1 (${state.balconyDepth} cm) + Franja 2 (40 cm). Sin la escalera todo cabe en <b>${plan.maxY.toFixed(1)} cm</b> y deja un <b>sobrante intacto de 244 × ${plan.intactOffcutH.toFixed(1)} cm</b>. Toca cualquier pieza para ver sus coordenadas.
+            <b>Cortes rectos de guillotina (2 franjas):</b> Franja 1 (${state.balconyDepth} cm) + Franja 2 (32 cm). Todo cabe en <b>${plan.maxY.toFixed(1)} cm</b> y deja un <b>sobrante intacto de 244 × ${plan.intactOffcutH.toFixed(1)} cm</b>. Toca cualquier pieza para ver sus coordenadas.
           </div>
           <button class="dl-btn" id="btn-dl-png">⬇ Descargar Plano de Corte (PNG)</button>
         `;
@@ -2071,7 +2078,7 @@
         subEl.textContent = `7 familias acotadas · Selecciona una pestaña abajo o toca cualquier pieza`;
         bodyEl.innerHTML = `
           <div class="piece-note">
-            <b>Ruta ergonómica corregida:</b> Base doble (F1) → Balcón frontal derecho y hamaca (F2) → Escalera integrada (F3) → Plataforma central (F4) → Cueva reforzada (F5) → Camas en "U" y "L" (F6).
+            <b>Ruta ergonómica corregida:</b> Base simple con patas + anclaje a pared (F1) → Balcón frontal derecho y hamaca (F2) → Escalera integrada (F3) → Plataforma central (F4) → Cueva reforzada (F5) → Camas en "U" y "L" (F6).
           </div>
         `;
       }
