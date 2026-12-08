@@ -1584,24 +1584,29 @@
       const D = state.balconyDepth;
       const sheetM2 = (SHEET_W * SHEET_H) / 10000;
 
-      // Optimal Google OR-Tools CP-SAT (AddNoOverlap2D) layout for D = 60 cm:
-      // Packs all 11 pieces into 102.6 x 180.0 cm (91.7% efficiency!)
-      // leaving a single intact offcut of 141.4 x 180.0 cm (2.55 m²).
-      if (D === 60) {
+      // Optimal Google OR-Tools CP-SAT (AddNoOverlap2D) layout for D = 60 cm, midPostH = 35 cm:
+      // Packs all 16 pieces (INCLUDING stairs & 4 rungs) into 107.6 x 180.0 cm (91.8% efficiency, 44.1% of sheet!)
+      // leaving a single intact offcut of 136.4 x 180.0 cm (2.46 m² — more than half the sheet intact!).
+      if (D === 60 && state.midPostH === 35) {
         const rects = [
-          { fam: 'F1', short: 'Base Simple',   name: 'Base Inferior Simple (con patas)',      x: 0.0,  y: 0.0,   w: 78.0, h: 60.0 },
-          { fam: 'F2', short: 'Balcón N1',     name: 'Plataforma Derecha / Balcón N1',        x: 80.6, y: 0.0,   w: 22.0, h: 60.0 },
-          { fam: 'F2', short: 'Plat. Izq.',    name: 'Plataforma Izquierda N1',               x: 0.0,  y: 60.3,  w: 40.0, h: 22.0 },
-          { fam: 'F4', short: 'Plat. Central', name: 'Plataforma Central N2',                 x: 62.6, y: 60.3,  w: 40.0, h: 78.0 },
-          { fam: 'F5', short: 'Front. Arco',   name: 'Pared Frontal Cueva (Arco 18×20)',      x: 0.0,  y: 82.6,  w: 29.0, h: 30.0 },
-          { fam: 'F5', short: 'Tras. Cueva',   name: 'Pared Trasera Cueva',                   x: 29.4, y: 82.6,  w: 29.0, h: 30.0 },
-          { fam: 'F5', short: 'Lat. Cueva 2',  name: 'Pared Lateral Cueva #2',                x: 32.3, y: 112.9, w: 30.0, h: 32.0 },
-          { fam: 'F6', short: 'Cama Der.',     name: 'Base Cama Derecha (sin listones)',      x: 0.0,  y: 113.6, w: 32.0, h: 32.0 },
-          { fam: 'F6', short: 'Cama Izq.',     name: 'Base Cama Izquierda (sin listones)',    x: 64.6, y: 138.6, w: 35.0, h: 35.0 },
-          { fam: 'F5', short: 'Techo Cueva',   name: 'Techo de Cueva',                        x: 0.0,  y: 145.9, w: 32.0, h: 32.0 },
-          { fam: 'F5', short: 'Lat. Cueva 1',  name: 'Pared Lateral Cueva #1',                x: 32.3, y: 148.1, w: 32.0, h: 30.0 }
+          { fam: 'F3', short: 'P1',            name: 'Peldaño Escalera #1',                   x: 3.3,  y: 0.0,   w: 16.0, h: 3.0  },
+          { fam: 'F2', short: 'Balcón N1',     name: 'Plataforma Derecha / Balcón N1',        x: 35.9, y: 0.0,   w: 60.0, h: 22.0 },
+          { fam: 'F3', short: 'P3',            name: 'Peldaño Escalera #3',                   x: 0.0,  y: 3.3,   w: 16.0, h: 3.0  },
+          { fam: 'F5', short: 'Front. Arco',   name: 'Pared Frontal Cueva (Arco 18×20)',      x: 0.0,  y: 6.6,   w: 29.0, h: 30.0 },
+          { fam: 'F1', short: 'Base Simple',   name: 'Base Inferior Simple (con patas)',      x: 29.5, y: 22.3,  w: 78.0, h: 60.0 },
+          { fam: 'F2', short: 'Plat. Izq.',    name: 'Plataforma Izquierda N1',               x: 0.0,  y: 36.9,  w: 22.0, h: 40.0 },
+          { fam: 'F3', short: 'P2',            name: 'Peldaño Escalera #2',                   x: 22.3, y: 62.6,  w: 3.0,  h: 16.0 },
+          { fam: 'F5', short: 'Tras. Cueva',   name: 'Pared Trasera Cueva',                   x: 0.0,  y: 78.9,  w: 29.0, h: 30.0 },
+          { fam: 'F3', short: 'Rampa Escalera',name: 'Tabla Rampa / Escalera (N1 → N2)',      x: 29.3, y: 82.6,  w: 40.9, h: 16.0 },
+          { fam: 'F5', short: 'Lat. Cueva 1',  name: 'Pared Lateral Cueva #1',                x: 72.6, y: 82.6,  w: 32.0, h: 30.0 },
+          { fam: 'F4', short: 'Plat. Central', name: 'Plataforma Central N2',                 x: 32.3, y: 102.0, w: 40.0, h: 78.0 },
+          { fam: 'F6', short: 'Cama Der.',     name: 'Base Cama Derecha (sin listones)',      x: 0.0,  y: 109.2, w: 32.0, h: 32.0 },
+          { fam: 'F5', short: 'Lat. Cueva 2',  name: 'Pared Lateral Cueva #2',                x: 72.8, y: 112.9, w: 32.0, h: 30.0 },
+          { fam: 'F3', short: 'P4',            name: 'Peldaño Escalera #4',                   x: 3.1,  y: 141.5, w: 16.0, h: 3.0  },
+          { fam: 'F6', short: 'Cama Izq.',     name: 'Base Cama Izquierda (sin listones)',    x: 72.6, y: 145.0, w: 35.0, h: 35.0 },
+          { fam: 'F5', short: 'Techo Cueva',   name: 'Techo de Cueva',                        x: 0.0,  y: 145.7, w: 32.0, h: 32.0 }
         ];
-        const maxX = 102.6;
+        const maxX = 107.6;
         const areaM2 = rects.reduce((s, r) => s + (r.w * r.h) / 10000, 0);
         const usedZoneM2 = (maxX * SHEET_H) / 10000;
         const intactOffcutW = SHEET_W - maxX;
@@ -1635,6 +1640,7 @@
         x += p.w + KERF;
       });
 
+      const sLen = parseFloat(M.stairLen.toFixed(1));
       const y2 = D + KERF;
       let x2 = 0;
       [
@@ -1648,6 +1654,13 @@
         rects.push({ ...p, x: x2, y: y2 });
         x2 += p.w + KERF;
       });
+      // Fit stairs + 4 rungs right next to strip 2 (remaining width ~60.2 cm, height 32 cm)
+      rects.push({ fam: 'F3', short: 'Rampa Escalera', name: 'Tabla Rampa / Escalera (N1 → N2)', x: x2, y: y2, w: sLen, h: 16 });
+      let py = y2 + 16 + KERF;
+      for (let i = 1; i <= 4; i++) {
+        rects.push({ fam: 'F3', short: `P${i}`, name: `Peldaño Escalera #${i}`, x: x2, y: py, w: 16, h: 3 });
+        py += 3 + KERF;
+      }
 
       const maxY = y2 + 32;
       const areaM2 = rects.reduce((s, r) => s + (r.w * r.h) / 10000, 0);
@@ -1696,6 +1709,14 @@
         const fs = Math.max(14, Math.min(ch * 0.65, 22));
         ctx.font = `700 ${fs}px -apple-system, sans-serif`;
         ctx.fillText(`${p.short} (${p.w}×${p.h})`, cw / 2, ch / 2);
+      } else if (p.w <= 5) {
+        ctx.save();
+        ctx.translate(cw / 2, ch / 2);
+        ctx.rotate(-Math.PI / 2);
+        const fs = Math.max(14, Math.min(cw * 0.65, 22));
+        ctx.font = `700 ${fs}px -apple-system, sans-serif`;
+        ctx.fillText(`${p.short} (${p.w}×${p.h})`, 0, 0);
+        ctx.restore();
       } else {
         const fs1 = Math.max(16, Math.min(cw / (p.short.length * 0.72), ch * 0.24, 42));
         const fs2 = Math.max(14, Math.min(fs1 * 0.78, 32));
@@ -1732,7 +1753,7 @@
       ctx.fillText('Plano de Corte Optimizado (OR-Tools CP-SAT) — MDF 15 mm (244 × 180 cm)', padL, 50);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '500 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(`11 piezas · Área neta: ${plan.areaM2.toFixed(2)} m² · Eficiencia zona corte: ${plan.efficiency.toFixed(1)}% · Sobrante intacto: ${plan.intactOffcutW.toFixed(1)} × ${plan.intactOffcutH.toFixed(1)} cm (${plan.intactOffcutM2.toFixed(2)} m²)`, padL, 84);
+      ctx.fillText(`16 piezas (con escalera) · Área neta: ${plan.areaM2.toFixed(2)} m² · Eficiencia zona corte: ${plan.efficiency.toFixed(1)}% · Sobrante intacto: ${plan.intactOffcutW.toFixed(1)} × ${plan.intactOffcutH.toFixed(1)} cm (${plan.intactOffcutM2.toFixed(2)} m²)`, padL, 84);
 
       // Sheet rectangle
       const sx = padL, sy = padT, sw = SHEET_W * px, sh = SHEET_H * px;
@@ -1811,6 +1832,13 @@
         if (p.h <= 5) {
           ctx.font = '700 13px -apple-system, sans-serif';
           ctx.fillText(`${p.short} (${p.w}×${p.h})`, rx + rw / 2, ry + rh / 2);
+        } else if (p.w <= 5) {
+          ctx.save();
+          ctx.translate(rx + rw / 2, ry + rh / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.font = '700 13px -apple-system, sans-serif';
+          ctx.fillText(`${p.short} (${p.w}×${p.h})`, 0, 0);
+          ctx.restore();
         } else {
           const fs1 = Math.max(13, Math.min(rw / (p.short.length * 0.7), rh * 0.23, 26));
           ctx.font = `700 ${fs1}px -apple-system, sans-serif`;
@@ -2143,9 +2171,9 @@
       if (state.viewMode === 'cutplan') {
         const plan = computeCutPlan(computeMetrics());
         titleEl.innerHTML = `<span class="fam-badge">OR-Tools</span>Plano de Corte Optimizado`;
-        subEl.textContent = `11 piezas · ${plan.areaM2.toFixed(2)} m² · Eficiencia zona corte: ${plan.efficiency.toFixed(1)}%`;
+        subEl.textContent = `16 piezas (con escalera) · ${plan.areaM2.toFixed(2)} m² · Eficiencia zona corte: ${plan.efficiency.toFixed(1)}%`;
         const desc = plan.mode === 'ortools_x'
-          ? `<b>Optimización CP-SAT (AddNoOverlap2D):</b> Todas las 11 piezas caben en solo <b>${plan.maxX.toFixed(1)} × 180.0 cm</b> (aprovechamiento del <b>${plan.efficiency.toFixed(1)}%</b> en la zona de corte), dejando un <b>sobrante intacto de ${plan.intactOffcutW.toFixed(1)} × 180.0 cm (${plan.intactOffcutM2.toFixed(2)} m²)</b>.`
+          ? `<b>Optimización CP-SAT (AddNoOverlap2D):</b> Todas las 16 piezas (incluyendo rampa y 4 peldaños) caben en solo <b>${plan.maxX.toFixed(1)} × 180.0 cm</b> (aprovechamiento del <b>${plan.efficiency.toFixed(1)}%</b> en la zona de corte), dejando un <b>sobrante intacto de ${plan.intactOffcutW.toFixed(1)} × 180.0 cm (${plan.intactOffcutM2.toFixed(2)} m²)</b>.`
           : `<b>Cortes rectos (2 franjas):</b> Franja 1 (${state.balconyDepth} cm) + Franja 2 (32 cm). Todo cabe en <b>${plan.maxY.toFixed(1)} cm</b> y deja un <b>sobrante intacto de 244 × ${plan.intactOffcutH.toFixed(1)} cm</b>.`;
         bodyEl.innerHTML = `
           <div class="piece-note">${desc}</div>
