@@ -133,6 +133,63 @@
       box-shadow: 0 8px 24px rgba(0,0,0,0.35);
     }
     .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .icon-btn.active-measure {
+      background: var(--accent-2);
+      color: #0b1120;
+      border-color: var(--accent-2);
+      box-shadow: 0 2px 12px rgba(245, 158, 11, 0.45);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .measure-hud {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--accent-2);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+      max-width: calc(100vw - 20px);
+      font-size: 12px;
+    }
+    .measure-hud.hidden { display: none; }
+    .measure-hud .m-dist {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .measure-hud .m-sub {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.25;
+    }
+    .measure-hud .m-clear {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .measure-hud .m-clear:hover { border-color: var(--danger); color: #fda4af; }
 
     /* Right Side Control Panel */
     .side-panel {
@@ -464,7 +521,19 @@
       <button class="btn" data-view="cutplan">Plano Corte</button>
     </div>
 
-    <button class="icon-btn" id="btn-toggle-panel">⚙ Parámetros</button>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-measure">📏 Medir</button>
+      <button class="icon-btn" id="btn-toggle-panel">⚙ Parámetros</button>
+    </div>
+  </div>
+
+  <!-- Measure Tool Floating HUD -->
+  <div class="measure-hud hidden" id="measure-hud">
+    <div>
+      <div class="m-dist" id="measure-val">Modo Medir</div>
+      <div class="m-sub" id="measure-sub">Toca el punto A sobre cualquier pieza</div>
+    </div>
+    <button class="m-clear" id="btn-measure-clear">Limpiar</button>
   </div>
 
   <!-- Side Parametric & Material Panel -->
@@ -586,6 +655,7 @@
       selectedPiece: null,
       showDims: true,
       showCat: true,
+      measureMode: false,
       catPos: 'bed_top',
       // Parametric sliders
       balconyDepth: 60,      // 60..68 cm
@@ -679,6 +749,10 @@
 
     const catGroup = new THREE.Group();
     scene.add(catGroup);
+
+    const measureGroup = new THREE.Group();
+    scene.add(measureGroup);
+    let measurePts = [];
 
     // Track clickable meshes and catalog positions
     let pickableMeshes = [];
@@ -1690,6 +1764,7 @@
     function rebuildScene() {
       rootGroup.clear();
       dimsGroup.clear();
+      clearMeasurement();
       pickableMeshes = [];
       catalogAnchors = {};
       highlightMesh = null;
@@ -2003,7 +2078,71 @@
     }
 
     // =========================================================================
-    // 10. RAYCASTING (CLICK / TAP PIECE SELECTION)
+    // 9B. INTERACTIVE 3D MEASURING TOOL (Works across ALL views)
+    // =========================================================================
+    function clearMeasurement() {
+      measurePts = [];
+      measureGroup.clear();
+      const valEl = document.getElementById('measure-val');
+      const subEl = document.getElementById('measure-sub');
+      if (valEl) valEl.textContent = 'Modo Medir';
+      if (subEl) subEl.textContent = 'Toca el punto A sobre cualquier pieza';
+    }
+
+    function addMeasureMarker(pt, labelText) {
+      const sp = new THREE.Mesh(
+        new THREE.SphereGeometry(1.35, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false })
+      );
+      sp.position.copy(pt);
+      sp.renderOrder = 100;
+      measureGroup.add(sp);
+
+      const badge = createLabelSprite(labelText, '#0f172a', '#fbbf24', '#f59e0b', 0.65);
+      badge.position.copy(pt).add(new THREE.Vector3(0, 4.5, 0));
+      measureGroup.add(badge);
+    }
+
+    function handleMeasurePoint(pt) {
+      if (measurePts.length >= 2) {
+        clearMeasurement();
+      }
+      measurePts.push(pt.clone());
+
+      const valEl = document.getElementById('measure-val');
+      const subEl = document.getElementById('measure-sub');
+
+      if (measurePts.length === 1) {
+        addMeasureMarker(pt, 'A');
+        valEl.textContent = 'Punto A fijado';
+        subEl.textContent = 'Ahora toca el punto B para medir';
+      } else if (measurePts.length === 2) {
+        const [pA, pB] = measurePts;
+        addMeasureMarker(pB, 'B');
+
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([pA, pB]);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, depthTest: false });
+        const line = new THREE.Line(lineGeo, lineMat);
+        line.renderOrder = 98;
+        measureGroup.add(line);
+
+        const dist = pA.distanceTo(pB);
+        const dx = Math.abs(pB.x - pA.x);
+        const dy = Math.abs(pB.y - pA.y);
+        const dz = Math.abs(pB.z - pA.z);
+
+        const mid = pA.clone().add(pB).multiplyScalar(0.5);
+        const distLabel = createLabelSprite(`${dist.toFixed(1)} cm`, 'rgba(15,23,42,0.95)', '#fbbf24', '#f59e0b', 1.05);
+        distLabel.position.copy(mid).add(new THREE.Vector3(0, 5.5, 0));
+        measureGroup.add(distLabel);
+
+        valEl.textContent = `Distancia: ${dist.toFixed(1)} cm`;
+        subEl.textContent = `ΔX ${dx.toFixed(1)} · ΔY ${dy.toFixed(1)} · ΔZ ${dz.toFixed(1)} cm (toca otro punto para remedir)`;
+      }
+    }
+
+    // =========================================================================
+    // 10. RAYCASTING (CLICK / TAP PIECE SELECTION & MEASURING)
     // =========================================================================
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -2020,6 +2159,16 @@
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
+
+      if (state.measureMode) {
+        const allMeshes = [];
+        rootGroup.traverse(obj => { if (obj.isMesh) allMeshes.push(obj); });
+        const mHits = raycaster.intersectObjects(allMeshes, false);
+        if (mHits.length > 0) {
+          handleMeasurePoint(mHits[0].point);
+        }
+        return;
+      }
 
       const hits = raycaster.intersectObjects(pickableMeshes, false);
       if (highlightMesh) {
@@ -2139,6 +2288,22 @@
     if (window.innerWidth <= 768) {
       sidePanel.classList.add('collapsed');
     }
+    const btnMeasure = document.getElementById('btn-measure');
+    const measureHud = document.getElementById('measure-hud');
+    btnMeasure.addEventListener('click', () => {
+      state.measureMode = !state.measureMode;
+      btnMeasure.classList.toggle('active-measure', state.measureMode);
+      measureHud.classList.toggle('hidden', !state.measureMode);
+      if (state.measureMode) {
+        clearMeasurement();
+        document.getElementById('info-card').classList.add('hidden');
+        sidePanel.classList.add('collapsed');
+      } else {
+        clearMeasurement();
+      }
+    });
+    document.getElementById('btn-measure-clear').addEventListener('click', clearMeasurement);
+
     document.getElementById('btn-toggle-panel').addEventListener('click', () => {
       sidePanel.classList.toggle('collapsed');
     });
