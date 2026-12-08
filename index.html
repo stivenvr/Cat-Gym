@@ -1478,7 +1478,7 @@
     }
 
     // =========================================================================
-    // 7B. CUTTING PLAN ENGINE (244 x 180 cm MDF 15 mm, 3 mm kerf, 17 pieces)
+    // 7B. CUTTING PLAN ENGINE (244 x 180 cm MDF 15 mm, 3 mm kerf, 12 pieces — sin escalera)
     // =========================================================================
     const SHEET_W = 244.0;
     const SHEET_H = 180.0;
@@ -1495,7 +1495,6 @@
 
     function computeCutPlan(M) {
       const D = state.balconyDepth;
-      const sLen = parseFloat(M.stairLen.toFixed(1));
       const rects = [];
 
       // Strip 1: y = 0, height = D (60..68 cm)
@@ -1514,13 +1513,8 @@
       rects.push({ fam: 'F5', short: 'Front. Arco', name: 'Pared Frontal Cueva (Arco 18×20)', x, y: 29 + KERF, w: 30, h: 29 });
       x += 30 + KERF;
 
-      // Strip 1 Sub-col B (w = 32): Side cave wall 2 + 4 rungs
+      // Strip 1 Sub-col B (w = 32): Side cave wall 2 (32 x 30)
       rects.push({ fam: 'F5', short: 'Lat. Cueva 2', name: 'Pared Lateral Cueva #2', x, y: 0, w: 32, h: 30 });
-      let py = 30 + KERF;
-      for (let i = 1; i <= 4; i++) {
-        rects.push({ fam: 'F3', short: `P${i}`, name: `Peldaño Escalera #${i}`, x, y: py, w: 16, h: 3 });
-        py += 3 + KERF;
-      }
 
       // Strip 2: y = D + KERF, height = 40 cm
       const y2 = D + KERF;
@@ -1537,16 +1531,12 @@
         x2 += p.w + KERF;
       });
 
-      // Strip 3: y = y2 + 40 + KERF, height = 16 cm
-      const y3 = y2 + 40 + KERF;
-      rects.push({ fam: 'F3', short: 'Rampa Escalera', name: 'Tabla Rampa / Escalera (N1 → N2)', x: 0, y: y3, w: sLen, h: 16 });
-
-      const maxY = y3 + 16;
+      const maxY = y2 + 40;
       const areaM2 = rects.reduce((s, r) => s + (r.w * r.h) / 10000, 0);
       const sheetM2 = (SHEET_W * SHEET_H) / 10000;
       const intactOffcutH = SHEET_H - maxY;
 
-      return { rects, y2, y3, maxY, areaM2, sheetM2, intactOffcutH };
+      return { rects, y2, maxY, areaM2, sheetM2, intactOffcutH };
     }
 
     function createCutPieceTexture(p) {
@@ -1610,7 +1600,7 @@
       ctx.fillText('Plano de Corte Optimizado — Lámina MDF 15 mm (244 × 180 cm)', padL, 50);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '500 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(`17 piezas (sin listones de camas) · Área neta: ${plan.areaM2.toFixed(2)} m² (${((plan.areaM2/plan.sheetM2)*100).toFixed(1)}%) · Sierra/kerf: 3 mm · Sobrante intacto: 244 × ${plan.intactOffcutH.toFixed(1)} cm`, padL, 84);
+      ctx.fillText(`12 piezas (sin escalera ni listones) · Área neta: ${plan.areaM2.toFixed(2)} m² (${((plan.areaM2/plan.sheetM2)*100).toFixed(1)}%) · Sierra/kerf: 3 mm · Sobrante intacto: 244 × ${plan.intactOffcutH.toFixed(1)} cm`, padL, 84);
 
       // Sheet rectangle
       const sx = padL, sy = padT, sw = SHEET_W * px, sh = SHEET_H * px;
@@ -1639,7 +1629,7 @@
       ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
       ctx.setLineDash([10, 6]);
       ctx.lineWidth = 2;
-      [plan.y2 - KERF/2, plan.y3 - KERF/2, plan.maxY].forEach(gy => {
+      [plan.y2 - KERF/2, plan.maxY].forEach(gy => {
         ctx.beginPath();
         ctx.moveTo(sx, sy + gy * px);
         ctx.lineTo(sx + sw, sy + gy * px);
@@ -1829,7 +1819,7 @@
         dimsGroup.add(offLabel);
 
         // Guillotine main rip-cut lines (dashed red)
-        [plan.y2 - KERF/2, plan.y3 - KERF/2, plan.maxY].forEach((gy, idx) => {
+        [plan.y2 - KERF/2, plan.maxY].forEach((gy, idx) => {
           const zLine = -halfH + gy;
           const pts = [new THREE.Vector3(-halfW - 4, 2.6, zLine), new THREE.Vector3(halfW + 4, 2.6, zLine)];
           const lGeo = new THREE.BufferGeometry().setFromPoints(pts);
@@ -1974,10 +1964,10 @@
       if (state.viewMode === 'cutplan') {
         const plan = computeCutPlan(computeMetrics());
         titleEl.innerHTML = `<span class="fam-badge">244×180</span>Plano de Corte Optimizado`;
-        subEl.textContent = `17 piezas (sin listones) · ${plan.areaM2.toFixed(2)} m² (${((plan.areaM2/plan.sheetM2)*100).toFixed(1)}% de lámina)`;
+        subEl.textContent = `12 piezas (sin escalera ni listones) · ${plan.areaM2.toFixed(2)} m² (${((plan.areaM2/plan.sheetM2)*100).toFixed(1)}% de lámina)`;
         bodyEl.innerHTML = `
           <div class="piece-note">
-            <b>Cortes rectos de guillotina (3 franjas):</b> Franja 1 (${state.balconyDepth} cm) + Franja 2 (40 cm) + Franja 3 (16 cm). Deja un <b>sobrante intacto de 244 × ${plan.intactOffcutH.toFixed(1)} cm</b> arriba. Toca cualquier pieza para ver sus coordenadas exactas.
+            <b>Cortes rectos de guillotina (2 franjas):</b> Franja 1 (${state.balconyDepth} cm) + Franja 2 (40 cm). Sin la escalera todo cabe en <b>${plan.maxY.toFixed(1)} cm</b> y deja un <b>sobrante intacto de 244 × ${plan.intactOffcutH.toFixed(1)} cm</b>. Toca cualquier pieza para ver sus coordenadas.
           </div>
           <button class="dl-btn" id="btn-dl-png">⬇ Descargar Plano de Corte (PNG)</button>
         `;
