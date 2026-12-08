@@ -1582,9 +1582,47 @@
 
     function computeCutPlan(M) {
       const D = state.balconyDepth;
-      const rects = [];
+      const sheetM2 = (SHEET_W * SHEET_H) / 10000;
 
-      // Strip 1: y = 0, height = D (60..68 cm) — Single base + Balcón + Plat. Central + Plat. Izq + Cama Izq
+      // Optimal Google OR-Tools CP-SAT (AddNoOverlap2D) layout for D = 60 cm:
+      // Packs all 11 pieces into 102.6 x 180.0 cm (91.7% efficiency!)
+      // leaving a single intact offcut of 141.4 x 180.0 cm (2.55 m²).
+      if (D === 60) {
+        const rects = [
+          { fam: 'F1', short: 'Base Simple',   name: 'Base Inferior Simple (con patas)',      x: 0.0,  y: 0.0,   w: 78.0, h: 60.0 },
+          { fam: 'F2', short: 'Balcón N1',     name: 'Plataforma Derecha / Balcón N1',        x: 80.6, y: 0.0,   w: 22.0, h: 60.0 },
+          { fam: 'F2', short: 'Plat. Izq.',    name: 'Plataforma Izquierda N1',               x: 0.0,  y: 60.3,  w: 40.0, h: 22.0 },
+          { fam: 'F4', short: 'Plat. Central', name: 'Plataforma Central N2',                 x: 62.6, y: 60.3,  w: 40.0, h: 78.0 },
+          { fam: 'F5', short: 'Front. Arco',   name: 'Pared Frontal Cueva (Arco 18×20)',      x: 0.0,  y: 82.6,  w: 29.0, h: 30.0 },
+          { fam: 'F5', short: 'Tras. Cueva',   name: 'Pared Trasera Cueva',                   x: 29.4, y: 82.6,  w: 29.0, h: 30.0 },
+          { fam: 'F5', short: 'Lat. Cueva 2',  name: 'Pared Lateral Cueva #2',                x: 32.3, y: 112.9, w: 30.0, h: 32.0 },
+          { fam: 'F6', short: 'Cama Der.',     name: 'Base Cama Derecha (sin listones)',      x: 0.0,  y: 113.6, w: 32.0, h: 32.0 },
+          { fam: 'F6', short: 'Cama Izq.',     name: 'Base Cama Izquierda (sin listones)',    x: 64.6, y: 138.6, w: 35.0, h: 35.0 },
+          { fam: 'F5', short: 'Techo Cueva',   name: 'Techo de Cueva',                        x: 0.0,  y: 145.9, w: 32.0, h: 32.0 },
+          { fam: 'F5', short: 'Lat. Cueva 1',  name: 'Pared Lateral Cueva #1',                x: 32.3, y: 148.1, w: 32.0, h: 30.0 }
+        ];
+        const maxX = 102.6;
+        const areaM2 = rects.reduce((s, r) => s + (r.w * r.h) / 10000, 0);
+        const usedZoneM2 = (maxX * SHEET_H) / 10000;
+        const intactOffcutW = SHEET_W - maxX;
+        const intactOffcutM2 = (intactOffcutW * SHEET_H) / 10000;
+        return {
+          mode: 'ortools_x',
+          rects,
+          maxX,
+          maxY: SHEET_H,
+          areaM2,
+          sheetM2,
+          usedZoneM2,
+          efficiency: (areaM2 / usedZoneM2) * 100,
+          intactOffcutW,
+          intactOffcutH: SHEET_H,
+          intactOffcutM2
+        };
+      }
+
+      // Dynamic 2-strip fallback when user adjusts balcony depth > 60 cm
+      const rects = [];
       let x = 0;
       [
         { fam: 'F1', short: 'Base Simple', name: 'Base Inferior Simple (con patas)', w: 78, h: D },
@@ -1597,7 +1635,6 @@
         x += p.w + KERF;
       });
 
-      // Strip 2: y = D + KERF, height = 32 cm — Cama Der + all 5 Cave pieces
       const y2 = D + KERF;
       let x2 = 0;
       [
@@ -1614,10 +1651,24 @@
 
       const maxY = y2 + 32;
       const areaM2 = rects.reduce((s, r) => s + (r.w * r.h) / 10000, 0);
-      const sheetM2 = (SHEET_W * SHEET_H) / 10000;
+      const usedZoneM2 = (SHEET_W * maxY) / 10000;
       const intactOffcutH = SHEET_H - maxY;
+      const intactOffcutM2 = (SHEET_W * intactOffcutH) / 10000;
 
-      return { rects, y2, maxY, areaM2, sheetM2, intactOffcutH };
+      return {
+        mode: 'strips_y',
+        rects,
+        y2,
+        maxX: SHEET_W,
+        maxY,
+        areaM2,
+        sheetM2,
+        usedZoneM2,
+        efficiency: (areaM2 / usedZoneM2) * 100,
+        intactOffcutW: SHEET_W,
+        intactOffcutH,
+        intactOffcutM2
+      };
     }
 
     function createCutPieceTexture(p) {
@@ -1678,10 +1729,10 @@
       // Header
       ctx.fillStyle = '#f8fafc';
       ctx.font = '700 32px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText('Plano de Corte Optimizado — Lámina MDF 15 mm (244 × 180 cm)', padL, 50);
+      ctx.fillText('Plano de Corte Optimizado (OR-Tools CP-SAT) — MDF 15 mm (244 × 180 cm)', padL, 50);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '500 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-      ctx.fillText(`11 piezas (base simple, sin escalera ni listones) · Área neta: ${plan.areaM2.toFixed(2)} m² (${((plan.areaM2/plan.sheetM2)*100).toFixed(1)}%) · Sierra/kerf: 3 mm · Sobrante intacto: 244 × ${plan.intactOffcutH.toFixed(1)} cm`, padL, 84);
+      ctx.fillText(`11 piezas · Área neta: ${plan.areaM2.toFixed(2)} m² · Eficiencia zona corte: ${plan.efficiency.toFixed(1)}% · Sobrante intacto: ${plan.intactOffcutW.toFixed(1)} × ${plan.intactOffcutH.toFixed(1)} cm (${plan.intactOffcutM2.toFixed(2)} m²)`, padL, 84);
 
       // Sheet rectangle
       const sx = padL, sy = padT, sw = SHEET_W * px, sh = SHEET_H * px;
@@ -1692,31 +1743,53 @@
       ctx.strokeRect(sx, sy, sw, sh);
 
       // Intact offcut zone
-      const oy = sy + plan.maxY * px;
-      const oh = plan.intactOffcutH * px;
       ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
-      ctx.fillRect(sx, oy, sw, oh);
       ctx.strokeStyle = '#10b981';
       ctx.setLineDash([12, 8]);
       ctx.lineWidth = 2;
-      ctx.strokeRect(sx, oy, sw, oh);
-      ctx.setLineDash([]);
-      ctx.fillStyle = '#6ee7b7';
-      ctx.font = '700 26px -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`SOBRANTE INTACTO: 244.0 × ${plan.intactOffcutH.toFixed(1)} cm (${((SHEET_W * plan.intactOffcutH)/10000).toFixed(2)} m²)`, sx + sw / 2, oy + oh / 2);
+      if (plan.mode === 'ortools_x') {
+        const ox = sx + plan.maxX * px;
+        const ow = plan.intactOffcutW * px;
+        ctx.fillRect(ox, sy, ow, sh);
+        ctx.strokeRect(ox, sy, ow, sh);
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 26px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`SOBRANTE INTACTO`, ox + ow / 2, sy + sh / 2 - 18);
+        ctx.fillText(`${plan.intactOffcutW.toFixed(1)} × 180.0 cm (${plan.intactOffcutM2.toFixed(2)} m²)`, ox + ow / 2, sy + sh / 2 + 18);
 
-      // Guillotine cut guide lines
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
-      ctx.setLineDash([10, 6]);
-      ctx.lineWidth = 2;
-      [plan.y2 - KERF/2, plan.maxY].forEach(gy => {
+        // Main vertical separation cut line
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+        ctx.setLineDash([10, 6]);
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(sx, sy + gy * px);
-        ctx.lineTo(sx + sw, sy + gy * px);
+        ctx.moveTo(ox, sy);
+        ctx.lineTo(ox, sy + sh);
         ctx.stroke();
-      });
-      ctx.setLineDash([]);
+        ctx.setLineDash([]);
+      } else {
+        const oy = sy + plan.maxY * px;
+        const oh = plan.intactOffcutH * px;
+        ctx.fillRect(sx, oy, sw, oh);
+        ctx.strokeRect(sx, oy, sw, oh);
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 26px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`SOBRANTE INTACTO: 244.0 × ${plan.intactOffcutH.toFixed(1)} cm (${plan.intactOffcutM2.toFixed(2)} m²)`, sx + sw / 2, oy + oh / 2);
+
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
+        ctx.setLineDash([10, 6]);
+        ctx.lineWidth = 2;
+        [plan.y2 - KERF/2, plan.maxY].forEach(gy => {
+          ctx.beginPath();
+          ctx.moveTo(sx, sy + gy * px);
+          ctx.lineTo(sx + sw, sy + gy * px);
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+      }
 
       // Pieces
       plan.rects.forEach(p => {
@@ -1890,26 +1963,46 @@
 
         // Intact offcut highlight zone
         const offMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.22 });
-        const offZ = -halfH + plan.maxY + plan.intactOffcutH / 2;
-        const offMesh = new THREE.Mesh(new THREE.PlaneGeometry(SHEET_W - 0.6, plan.intactOffcutH - 0.6), offMat);
-        offMesh.rotation.x = -Math.PI / 2;
-        offMesh.position.set(0, 0.92, offZ);
-        rootGroup.add(offMesh);
+        if (plan.mode === 'ortools_x') {
+          const offX = -halfW + plan.maxX + plan.intactOffcutW / 2;
+          const offMesh = new THREE.Mesh(new THREE.PlaneGeometry(plan.intactOffcutW - 0.6, SHEET_H - 0.6), offMat);
+          offMesh.rotation.x = -Math.PI / 2;
+          offMesh.position.set(offX, 0.92, 0);
+          rootGroup.add(offMesh);
 
-        const offLabel = createLabelSprite(`Sobrante intacto: 244 × ${plan.intactOffcutH.toFixed(1)} cm`, 'rgba(6,78,59,0.92)', '#6ee7b7', '#10b981', 1.15);
-        offLabel.position.set(0, 6, offZ);
-        dimsGroup.add(offLabel);
+          const offLabel = createLabelSprite(`Sobrante intacto: ${plan.intactOffcutW.toFixed(1)} × 180 cm (${plan.intactOffcutM2.toFixed(2)} m²)`, 'rgba(6,78,59,0.92)', '#6ee7b7', '#10b981', 1.12);
+          offLabel.position.set(offX, 6, 0);
+          dimsGroup.add(offLabel);
 
-        // Guillotine main rip-cut lines (dashed red)
-        [plan.y2 - KERF/2, plan.maxY].forEach((gy, idx) => {
-          const zLine = -halfH + gy;
-          const pts = [new THREE.Vector3(-halfW - 4, 2.6, zLine), new THREE.Vector3(halfW + 4, 2.6, zLine)];
+          // Main vertical cut line separating used zone from intact offcut
+          const xLine = -halfW + plan.maxX;
+          const pts = [new THREE.Vector3(xLine, 2.6, -halfH - 4), new THREE.Vector3(xLine, 2.6, halfH + 4)];
           const lGeo = new THREE.BufferGeometry().setFromPoints(pts);
           const lMat = new THREE.LineDashedMaterial({ color: 0xf43f5e, dashSize: 4, gapSize: 2.5 });
           const line = new THREE.Line(lGeo, lMat);
           line.computeLineDistances();
           dimsGroup.add(line);
-        });
+        } else {
+          const offZ = -halfH + plan.maxY + plan.intactOffcutH / 2;
+          const offMesh = new THREE.Mesh(new THREE.PlaneGeometry(SHEET_W - 0.6, plan.intactOffcutH - 0.6), offMat);
+          offMesh.rotation.x = -Math.PI / 2;
+          offMesh.position.set(0, 0.92, offZ);
+          rootGroup.add(offMesh);
+
+          const offLabel = createLabelSprite(`Sobrante intacto: 244 × ${plan.intactOffcutH.toFixed(1)} cm`, 'rgba(6,78,59,0.92)', '#6ee7b7', '#10b981', 1.15);
+          offLabel.position.set(0, 6, offZ);
+          dimsGroup.add(offLabel);
+
+          [plan.y2 - KERF/2, plan.maxY].forEach((gy, idx) => {
+            const zLine = -halfH + gy;
+            const pts = [new THREE.Vector3(-halfW - 4, 2.6, zLine), new THREE.Vector3(halfW + 4, 2.6, zLine)];
+            const lGeo = new THREE.BufferGeometry().setFromPoints(pts);
+            const lMat = new THREE.LineDashedMaterial({ color: 0xf43f5e, dashSize: 4, gapSize: 2.5 });
+            const line = new THREE.Line(lGeo, lMat);
+            line.computeLineDistances();
+            dimsGroup.add(line);
+          });
+        }
 
         // Render all 17 pieces on the sheet
         plan.rects.forEach(p => {
@@ -1938,7 +2031,11 @@
         if (state.showDims) {
           addDimensionLine(dimsGroup, [-halfW, 2, halfH + 10], [halfW, 2, halfH + 10], 'Largo lámina: 244 cm');
           addDimensionLine(dimsGroup, [halfW + 12, 2, -halfH], [halfW + 12, 2, halfH], 'Ancho: 180 cm', 0xf59e0b);
-          addDimensionLine(dimsGroup, [-halfW - 12, 2, -halfH], [-halfW - 12, 2, -halfH + plan.maxY], `Zona corte: ${plan.maxY.toFixed(1)} cm`, 0xf43f5e);
+          if (plan.mode === 'ortools_x') {
+            addDimensionLine(dimsGroup, [-halfW, 2, -halfH - 10], [-halfW + plan.maxX, 2, -halfH - 10], `Zona corte: ${plan.maxX.toFixed(1)} cm`, 0xf43f5e);
+          } else {
+            addDimensionLine(dimsGroup, [-halfW - 12, 2, -halfH], [-halfW - 12, 2, -halfH + plan.maxY], `Zona corte: ${plan.maxY.toFixed(1)} cm`, 0xf43f5e);
+          }
         }
 
       } else {
@@ -2045,12 +2142,13 @@
 
       if (state.viewMode === 'cutplan') {
         const plan = computeCutPlan(computeMetrics());
-        titleEl.innerHTML = `<span class="fam-badge">244×180</span>Plano de Corte Optimizado`;
-        subEl.textContent = `11 piezas (base simple, sin escalera ni listones) · ${plan.areaM2.toFixed(2)} m² (${((plan.areaM2/plan.sheetM2)*100).toFixed(1)}% de lámina)`;
+        titleEl.innerHTML = `<span class="fam-badge">OR-Tools</span>Plano de Corte Optimizado`;
+        subEl.textContent = `11 piezas · ${plan.areaM2.toFixed(2)} m² · Eficiencia zona corte: ${plan.efficiency.toFixed(1)}%`;
+        const desc = plan.mode === 'ortools_x'
+          ? `<b>Optimización CP-SAT (AddNoOverlap2D):</b> Todas las 11 piezas caben en solo <b>${plan.maxX.toFixed(1)} × 180.0 cm</b> (aprovechamiento del <b>${plan.efficiency.toFixed(1)}%</b> en la zona de corte), dejando un <b>sobrante intacto de ${plan.intactOffcutW.toFixed(1)} × 180.0 cm (${plan.intactOffcutM2.toFixed(2)} m²)</b>.`
+          : `<b>Cortes rectos (2 franjas):</b> Franja 1 (${state.balconyDepth} cm) + Franja 2 (32 cm). Todo cabe en <b>${plan.maxY.toFixed(1)} cm</b> y deja un <b>sobrante intacto de 244 × ${plan.intactOffcutH.toFixed(1)} cm</b>.`;
         bodyEl.innerHTML = `
-          <div class="piece-note">
-            <b>Cortes rectos de guillotina (2 franjas):</b> Franja 1 (${state.balconyDepth} cm) + Franja 2 (32 cm). Todo cabe en <b>${plan.maxY.toFixed(1)} cm</b> y deja un <b>sobrante intacto de 244 × ${plan.intactOffcutH.toFixed(1)} cm</b>. Toca cualquier pieza para ver sus coordenadas.
-          </div>
+          <div class="piece-note">${desc}</div>
           <button class="dl-btn" id="btn-dl-png">⬇ Descargar Plano de Corte (PNG)</button>
         `;
         document.getElementById('btn-dl-png').addEventListener('click', downloadCutPlanPNG);
