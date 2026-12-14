@@ -5,16 +5,17 @@
 export function bindUIControls(state, callbacks) {
   const { onRebuild, onFocusView, onRebuildCats, onToggleMeasure, onClearMeasure } = callbacks;
 
-  // Version switcher (V1 / V2)
+  // Version switcher (V1 / V2 / V3)
   document.querySelectorAll('#version-modes .btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const nextVersion = btn.dataset.version;
       if (state.version === nextVersion) return;
 
       document.querySelectorAll('#version-modes .btn').forEach((b) => {
-        b.classList.remove('active', 'active-v2');
+        b.classList.remove('active', 'active-v2', 'active-v3');
       });
-      btn.classList.add(nextVersion === 'v2' ? 'active-v2' : 'active');
+      const activeCls = nextVersion === 'v3' ? 'active-v3' : nextVersion === 'v2' ? 'active-v2' : 'active';
+      btn.classList.add(activeCls);
 
       state.version = nextVersion;
       state.selectedPiece = null;

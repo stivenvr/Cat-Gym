@@ -6,6 +6,7 @@ Visor 3D interactivo y paramétrico para diseñar y construir un gimnasio para *
 
 - **V1 · Clásico (2–3 gatos)**: Diseño escalonado con base elevada de 10 cm + anclaje a pared, hamaca central amplia, escalera integrada, cueva reforzada y dos camas superiores ("U" y "L").
 - **V2 · Domo Acrílico (2–3 gatos)**: Incorpora una **cama cápsula de acrílico transparente (Ø 32 cm)** empotrada en un tablero MDF apoyado sobre 3 postes en triángulo (cero balanceo), cueva con ventana lateral circular, hamaca XL de 44 cm y cama mirador superior en "U".
+- **V3 · Tus Materiales (2–3 gatos)**: Diseñado 100% con tus 7 tablas existentes sin cortes rectos y tus 6 tubos de cartón reales (Ø 9.0, 8.3 y 8.5 cm), con escalones zig-zag, refugio bajo, doble anclaje a pared, columna rascadora larga de 60.5 cm, domo acrílico Ø 32 cm en la tabla 50×45, litera N3 y trono superior XL.
 
 ## Vistas y herramientas
 
@@ -30,6 +31,7 @@ Visor 3D interactivo y paramétrico para diseñar y construir un gimnasio para *
     │   ├── materials.js
     │   ├── primitives.js
     │   ├── builders.js
+    │   ├── builderV3.js
     │   ├── cats.js
     │   └── measure.js
     └── ui/

@@ -12,7 +12,7 @@ import { bindUIControls } from './ui/controls.js';
 // APPLICATION STATE
 // ============================================================================
 const state = {
-  version: 'v1',          // 'v1' | 'v2'
+  version: 'v3',          // 'v1' | 'v2' | 'v3'
   viewMode: 'assembled',  // 'assembled' | 'catalog'
   matMode: 'tapizado',    // 'tapizado' | 'mdf' | 'xray'
   selectedFam: 'ALL',     // 'ALL' | 'F1'..'F7'
@@ -75,8 +75,8 @@ function focusView(fam = state.selectedFam) {
   }
 
   // Assembled view camera framing
-  const camX = state.version === 'v2' ? 155 : 145;
-  ctx.animateCameraTo(new THREE.Vector3(camX, 128, 205), new THREE.Vector3(0, 76, 0));
+  const camX = state.version === 'v1' ? 145 : 158;
+  ctx.animateCameraTo(new THREE.Vector3(camX, 132, 210), new THREE.Vector3(0, 80, 0));
 }
 
 // ============================================================================
@@ -119,7 +119,7 @@ ctx.renderer.domElement.addEventListener('pointerup', (e) => {
   if (hits.length > 0) {
     const hit = hits[0].object;
     hit.userData._origMat = hit.material;
-    const hiHex = state.version === 'v2' ? 0x7c3aed : 0x0284c7;
+    const hiHex = state.version === 'v3' ? 0x059669 : state.version === 'v2' ? 0x7c3aed : 0x0284c7;
 
     if (Array.isArray(hit.material)) {
       hit.material = hit.material.map((m) => {

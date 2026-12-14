@@ -78,7 +78,15 @@ export function createPortholeWallGeometry(w, h, depth, holeRadius = 7, holeYOff
  * Horizontal MDF board with rounded front corners and a centered circular cutout
  * for mounting the transparent acrylic dome bowl.
  */
-export function createBoardWithCircularCutout(w, d, thickness, holeRadius, cornerR = 5) {
+export function createBoardWithCircularCutout(
+  w,
+  d,
+  thickness,
+  holeRadius,
+  cornerR = 5,
+  holeOffsetX = 0,
+  holeOffsetZ = 0
+) {
   const hw = w / 2;
   const hd = d / 2;
   const r = Math.min(cornerR, hw * 0.4, hd * 0.4);
@@ -97,7 +105,8 @@ export function createBoardWithCircularCutout(w, d, thickness, holeRadius, corne
   shape.closePath();
 
   const hole = new THREE.Path();
-  hole.absarc(0, 0, holeRadius, 0, Math.PI * 2, true);
+  // Note: rotateX(+Math.PI/2) maps shape +Y to world +Z
+  hole.absarc(holeOffsetX, holeOffsetZ, holeRadius, 0, Math.PI * 2, true);
   shape.holes.push(hole);
 
   const geo = new THREE.ExtrudeGeometry(shape, {

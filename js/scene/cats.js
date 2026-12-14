@@ -141,11 +141,33 @@ export function buildCats(catGroup, state, M) {
   if (state.viewMode !== 'assembled' || state.catCount <= 0) return;
 
   const { cfg, D } = M;
-  const ox = -cfg.width / 2;
-  const oz = -D / 2;
+  const ox = cfg.id === 'v3' ? cfg.originX : -cfg.width / 2;
+  const oz = cfg.id === 'v3' ? cfg.originZ : -D / 2;
   const isV2 = cfg.id === 'v2';
+  const isV3 = cfg.id === 'v3';
 
-  const placements = isV2
+  const placements = isV3
+    ? [
+        {
+          // Cat 1: Ginger curled inside the transparent acrylic dome (T3)
+          create: () => createCurledCat(PALETTES.ginger),
+          pos: [ox + cfg.domeCenterX, M.yN3Top - cfg.domeDepth + 1.4, oz + cfg.domeCenterZ],
+          rotY: 0.45
+        },
+        {
+          // Cat 2: Tuxedo perched on the top XL throne (T5)
+          create: () => createStandingCat(PALETTES.tuxedo),
+          pos: [ox + cfg.t5.x + 2, M.yN4Top + 2.3, oz + cfg.t5.z],
+          rotY: -0.3
+        },
+        {
+          // Cat 3: Siamese curled on the N3 left bunk (T7), side-by-side with the dome
+          create: () => createCurledCat(PALETTES.siamese),
+          pos: [ox + cfg.t7.x + 6.5, M.yN3Top + 1.9, oz + cfg.t7.z],
+          rotY: -0.55
+        }
+      ]
+    : isV2
     ? [
         {
           // Cat 1: Ginger curled inside the transparent acrylic dome!

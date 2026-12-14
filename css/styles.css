@@ -8,6 +8,7 @@
   --accent: #38bdf8;
   --accent-2: #f59e0b;
   --accent-v2: #a78bfa;
+  --accent-v3: #34d399;
   --danger: #f43f5e;
   --success: #10b981;
 }
@@ -85,6 +86,11 @@ body {
   box-shadow: 0 0 10px var(--accent-v2);
 }
 
+.brand-dot.v3 {
+  background: var(--accent-v3);
+  box-shadow: 0 0 10px var(--accent-v3);
+}
+
 .brand h1 {
   font-size: 13px;
   font-weight: 700;
@@ -145,6 +151,12 @@ body {
   background: var(--accent-v2);
   color: #0b1120;
   box-shadow: 0 2px 10px rgba(167, 139, 250, 0.4);
+}
+
+.btn.active-v3 {
+  background: var(--accent-v3);
+  color: #0b1120;
+  box-shadow: 0 2px 10px rgba(52, 211, 153, 0.4);
 }
 
 .icon-btn {
@@ -442,6 +454,10 @@ input[type="range"] {
   background: var(--accent-v2);
 }
 
+.fam-badge.v3 {
+  background: var(--accent-v3);
+}
+
 .info-title {
   font-size: 13px;
   font-weight: 700;
@@ -510,6 +526,11 @@ input[type="range"] {
 .piece-note.v2 {
   background: rgba(167, 139, 250, 0.12);
   border-left-color: var(--accent-v2);
+}
+
+.piece-note.v3 {
+  background: rgba(52, 211, 153, 0.12);
+  border-left-color: var(--accent-v3);
 }
 
 .spot-list {

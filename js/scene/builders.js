@@ -9,6 +9,7 @@ import {
   createLabelSprite,
   addDimensionLine
 } from './primitives.js';
+import { buildV3FamilyGroup, addV3AssembledDimensions } from './builderV3.js';
 
 const FAMILIES = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'];
 
@@ -855,17 +856,28 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
   const catalogAnchors = {};
   const { cfg, D } = M;
   const isV2 = cfg.id === 'v2';
+  const isV3 = cfg.id === 'v3';
 
   if (state.viewMode === 'catalog') {
-    const footprints = {
-      F1: { w: cfg.width + 8, d: D + 14 },
-      F2: { w: cfg.width + 8, d: D + 14 },
-      F3: { w: 38, d: 52 },
-      F4: { w: cfg.width + 8, d: 50 },
-      F5: { w: 46, d: 46 },
-      F6: { w: isV2 ? 104 : 88, d: 52 },
-      F7: { w: isV2 ? 66 : 58, d: 56 }
-    };
+    const footprints = isV3
+      ? {
+          F1: { w: 74, d: 56 },
+          F2: { w: 94, d: 56 },
+          F3: { w: 54, d: 48 },
+          F4: { w: 74, d: 52 },
+          F5: { w: 48, d: 52 },
+          F6: { w: 108, d: 56 },
+          F7: { w: 94, d: 56 }
+        }
+      : {
+          F1: { w: cfg.width + 8, d: D + 14 },
+          F2: { w: cfg.width + 8, d: D + 14 },
+          F3: { w: 38, d: 52 },
+          F4: { w: cfg.width + 8, d: 50 },
+          F5: { w: 46, d: 46 },
+          F6: { w: isV2 ? 104 : 88, d: 52 },
+          F7: { w: isV2 ? 66 : 58, d: 56 }
+        };
     const gap = 22;
     const totalSpan = FAMILIES.reduce((acc, f) => acc + footprints[f].w, 0) + gap * (FAMILIES.length - 1);
     let curX = -totalSpan / 2;
@@ -875,16 +887,20 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
       const cx = curX + fp.w / 2;
       curX += fp.w + gap;
 
-      const fg = buildFamilyGroup(fid, state, mats, M, pickable, false);
+      const fg = isV3
+        ? buildV3FamilyGroup(fid, mats, M, pickable, false)
+        : buildFamilyGroup(fid, state, mats, M, pickable, false);
       fg.position.set(cx, 0, 0);
       rootGroup.add(fg);
 
       // Pedestal floor mat
       const isSelected = state.selectedFam === fid;
+      const selPadColor = isV3 ? 0x059669 : isV2 ? 0x7c3aed : 0x0284c7;
+      const selBorderColor = isV3 ? 0x34d399 : isV2 ? 0xa78bfa : 0x38bdf8;
       const pad = new THREE.Mesh(
         new THREE.PlaneGeometry(fp.w, fp.d),
         new THREE.MeshBasicMaterial({
-          color: isSelected ? (isV2 ? 0x7c3aed : 0x0284c7) : 0x1e293b,
+          color: isSelected ? selPadColor : 0x1e293b,
           transparent: true,
           opacity: isSelected ? 0.34 : 0.45
         })
@@ -895,14 +911,14 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
 
       const padBorder = new THREE.LineSegments(
         new THREE.EdgesGeometry(new THREE.BoxGeometry(fp.w, 0.2, fp.d)),
-        new THREE.LineBasicMaterial({ color: isSelected ? (isV2 ? 0xa78bfa : 0x38bdf8) : 0x475569 })
+        new THREE.LineBasicMaterial({ color: isSelected ? selBorderColor : 0x475569 })
       );
       padBorder.position.set(cx, 0.1, 0);
       rootGroup.add(padBorder);
 
-      const accentHex = isV2 ? '#a78bfa' : '#38bdf8';
+      const accentHex = isV3 ? '#34d399' : isV2 ? '#a78bfa' : '#38bdf8';
       const badge = createLabelSprite(fid, '#0f172a', accentHex, accentHex, 1.05);
-      badge.position.set(cx, fid === 'F7' ? 50 : fid === 'F5' ? 42 : fid === 'F3' ? 45 : 30, -fp.d / 2 - 4);
+      badge.position.set(cx, fid === 'F7' ? 66 : fid === 'F5' ? 42 : fid === 'F3' ? 45 : 30, -fp.d / 2 - 4);
       dimsGroup.add(badge);
 
       catalogAnchors[fid] = {
@@ -912,57 +928,79 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
 
       if (state.showDims) {
         const zFront = fp.d / 2 + 5;
-        const hw = cfg.width / 2;
-        if (fid === 'F1') {
-          addDimensionLine(dimsGroup, [cx - hw, 1, zFront], [cx + hw, 1, zFront], `${cfg.width} cm`);
-          addDimensionLine(dimsGroup, [cx + hw + 5, 1, -D / 2], [cx + hw + 5, 1, D / 2], `${D} cm`, 0xf59e0b);
-          addDimensionLine(dimsGroup, [cx - hw - 5, 0, 0], [cx - hw - 5, cfg.legH + 1.5, 0], 'Patas 10 + 1.5 cm', 0x10b981);
-        } else if (fid === 'F2') {
-          const hs = M.hammockSpan / 2;
-          addDimensionLine(dimsGroup, [cx - hs, 15, zFront], [cx + hs, 15, zFront], `Vano ${M.hammockSpan} cm`, 0x10b981);
-          addDimensionLine(dimsGroup, [cx + hw + 5, 13, -D / 2], [cx + hw + 5, 13, D / 2], `Balcón ${D} cm`, 0xf59e0b);
-        } else if (fid === 'F3') {
-          addDimensionLine(dimsGroup, [cx + 13, 1, -M.stairRun / 2], [cx + 13, M.stairRise + 1, -M.stairRun / 2], `Sube ${M.stairRise.toFixed(1)} cm`, 0x10b981);
-          addDimensionLine(dimsGroup, [cx - 13, 1, -M.stairRun / 2], [cx - 13, 1, M.stairRun / 2], `${M.stairAngleDeg.toFixed(0)}° · L=${M.stairLen.toFixed(1)} cm`, 0xf59e0b);
-        } else if (fid === 'F4') {
-          addDimensionLine(dimsGroup, [cx - hw, 1, 25], [cx + hw, 1, 25], `${cfg.width} cm`);
-          addDimensionLine(dimsGroup, [cx + hw + 5, 1, -20], [cx + hw + 5, 1, 20], '40 cm', 0xf59e0b);
-        } else if (fid === 'F5') {
-          addDimensionLine(dimsGroup, [cx - cfg.caveW / 2, 1, 22], [cx + cfg.caveW / 2, 1, 22], `${cfg.caveW} cm`);
-          addDimensionLine(dimsGroup, [cx + cfg.caveW / 2 + 5, 0, 16], [cx + cfg.caveW / 2 + 5, 31.5, 16], '31.5 cm', 0x10b981);
-          addDimensionLine(dimsGroup, [cx - 9, 10, 21], [cx + 9, 10, 21], isV2 ? 'Arco + Ventana Ø14' : 'Arco 18×20', 0xf59e0b);
-        } else if (fid === 'F6') {
-          if (isV2) {
-            addDimensionLine(dimsGroup, [cx - 48, 1, 23], [cx - 10, 1, 23], `Mirador ${cfg.bedLeftW}×${cfg.bedLeftD}`);
-            addDimensionLine(dimsGroup, [cx - 4, 18, 23], [cx + 48, 18, 23], `Domo Ø ${cfg.domeInnerDiam} cm`, 0xa78bfa);
-          } else {
-            addDimensionLine(dimsGroup, [cx - 40, 1, 22], [cx - 4, 1, 22], `Izq ${cfg.bedLeftW}×${cfg.bedLeftD} ("U")`);
-            addDimensionLine(dimsGroup, [cx + 5, 1, 22], [cx + 39, 1, 22], `Der ${cfg.bedRightW}×${cfg.bedRightD} ("L")`, 0xf59e0b);
+        if (isV3) {
+          if (fid === 'F1') {
+            addDimensionLine(dimsGroup, [cx - 32.5, 1, zFront], [cx + 32.5, 1, zFront], 'T1: 65 × 45 cm', 0x34d399);
+          } else if (fid === 'F2') {
+            addDimensionLine(dimsGroup, [cx - 44.5, 9, zFront], [cx + 0.5, 9, zFront], 'T4: 45×40');
+            addDimensionLine(dimsGroup, [cx + 4.5, 19, zFront], [cx + 39.5, 19, zFront], 'T6: 35×45', 0xf59e0b);
+          } else if (fid === 'F3') {
+            addDimensionLine(dimsGroup, [cx - 19, 1, zFront], [cx + 19, 1, zFront], 'Refugio 45×40×32', 0x34d399);
+          } else if (fid === 'F4') {
+            addDimensionLine(dimsGroup, [cx - 32.25, 1, zFront], [cx + 32.25, 1, zFront], 'T2: 64.5 × 41.4 cm');
+          } else if (fid === 'F5') {
+            addDimensionLine(dimsGroup, [cx - 18.35, 1, zFront], [cx + 18.35, 1, zFront], 'T7: 36.7 × 41.2 cm', 0xf59e0b);
+          } else if (fid === 'F6') {
+            addDimensionLine(dimsGroup, [cx - 51.5, 1, zFront], [cx - 6.5, 1, zFront], 'T5 Trono 45×40');
+            addDimensionLine(dimsGroup, [cx, 18, zFront], [cx + 50, 18, zFront], 'T3 Domo 50×45 (Ø32)', 0xa78bfa);
+          } else if (fid === 'F7') {
+            addDimensionLine(dimsGroup, [cx - 38.5, 1, zFront], [cx + 38.5, 1, zFront], '16 postes (Ø 9.0 / 8.3 / 8.5)', 0x34d399);
           }
-        } else if (fid === 'F7') {
-          addDimensionLine(dimsGroup, [cx + 28, 0, 16], [cx + 28, cfg.lowPostH, 16], `×4: ${cfg.lowPostH} cm`);
-          addDimensionLine(dimsGroup, [cx + 28, 0, 0], [cx + 28, state.midPostH, 0], `×4: ${state.midPostH} cm`, 0xf59e0b);
-          addDimensionLine(
-            dimsGroup,
-            [cx + 28, 0, -16],
-            [cx + 28, cfg.topPostH, -16],
-            isV2 ? `×3: ${cfg.domePostH} + ×1: ${cfg.topPostH}` : `×2: ${cfg.topPostH} cm`,
-            0x10b981
-          );
+        } else {
+          const hw = cfg.width / 2;
+          if (fid === 'F1') {
+            addDimensionLine(dimsGroup, [cx - hw, 1, zFront], [cx + hw, 1, zFront], `${cfg.width} cm`);
+            addDimensionLine(dimsGroup, [cx + hw + 5, 1, -D / 2], [cx + hw + 5, 1, D / 2], `${D} cm`, 0xf59e0b);
+            addDimensionLine(dimsGroup, [cx - hw - 5, 0, 0], [cx - hw - 5, cfg.legH + 1.5, 0], 'Patas 10 + 1.5 cm', 0x10b981);
+          } else if (fid === 'F2') {
+            const hs = M.hammockSpan / 2;
+            addDimensionLine(dimsGroup, [cx - hs, 15, zFront], [cx + hs, 15, zFront], `Vano ${M.hammockSpan} cm`, 0x10b981);
+            addDimensionLine(dimsGroup, [cx + hw + 5, 13, -D / 2], [cx + hw + 5, 13, D / 2], `Balcón ${D} cm`, 0xf59e0b);
+          } else if (fid === 'F3') {
+            addDimensionLine(dimsGroup, [cx + 13, 1, -M.stairRun / 2], [cx + 13, M.stairRise + 1, -M.stairRun / 2], `Sube ${M.stairRise.toFixed(1)} cm`, 0x10b981);
+            addDimensionLine(dimsGroup, [cx - 13, 1, -M.stairRun / 2], [cx - 13, 1, M.stairRun / 2], `${M.stairAngleDeg.toFixed(0)}° · L=${M.stairLen.toFixed(1)} cm`, 0xf59e0b);
+          } else if (fid === 'F4') {
+            addDimensionLine(dimsGroup, [cx - hw, 1, 25], [cx + hw, 1, 25], `${cfg.width} cm`);
+            addDimensionLine(dimsGroup, [cx + hw + 5, 1, -20], [cx + hw + 5, 1, 20], '40 cm', 0xf59e0b);
+          } else if (fid === 'F5') {
+            addDimensionLine(dimsGroup, [cx - cfg.caveW / 2, 1, 22], [cx + cfg.caveW / 2, 1, 22], `${cfg.caveW} cm`);
+            addDimensionLine(dimsGroup, [cx + cfg.caveW / 2 + 5, 0, 16], [cx + cfg.caveW / 2 + 5, 31.5, 16], '31.5 cm', 0x10b981);
+            addDimensionLine(dimsGroup, [cx - 9, 10, 21], [cx + 9, 10, 21], isV2 ? 'Arco + Ventana Ø14' : 'Arco 18×20', 0xf59e0b);
+          } else if (fid === 'F6') {
+            if (isV2) {
+              addDimensionLine(dimsGroup, [cx - 48, 1, 23], [cx - 10, 1, 23], `Mirador ${cfg.bedLeftW}×${cfg.bedLeftD}`);
+              addDimensionLine(dimsGroup, [cx - 4, 18, 23], [cx + 48, 18, 23], `Domo Ø ${cfg.domeInnerDiam} cm`, 0xa78bfa);
+            } else {
+              addDimensionLine(dimsGroup, [cx - 40, 1, 22], [cx - 4, 1, 22], `Izq ${cfg.bedLeftW}×${cfg.bedLeftD} ("U")`);
+              addDimensionLine(dimsGroup, [cx + 5, 1, 22], [cx + 39, 1, 22], `Der ${cfg.bedRightW}×${cfg.bedRightD} ("L")`, 0xf59e0b);
+            }
+          } else if (fid === 'F7') {
+            addDimensionLine(dimsGroup, [cx + 28, 0, 16], [cx + 28, cfg.lowPostH, 16], `×4: ${cfg.lowPostH} cm`);
+            addDimensionLine(dimsGroup, [cx + 28, 0, 0], [cx + 28, state.midPostH, 0], `×4: ${state.midPostH} cm`, 0xf59e0b);
+            addDimensionLine(
+              dimsGroup,
+              [cx + 28, 0, -16],
+              [cx + 28, cfg.topPostH, -16],
+              isV2 ? `×3: ${cfg.domePostH} + ×1: ${cfg.topPostH}` : `×2: ${cfg.topPostH} cm`,
+              0x10b981
+            );
+          }
         }
       }
     });
   } else {
     // ASSEMBLED VIEW
     FAMILIES.forEach((fid) => {
-      const fg = buildFamilyGroup(fid, state, mats, M, pickable, true);
+      const fg = isV3
+        ? buildV3FamilyGroup(fid, mats, M, pickable, true)
+        : buildFamilyGroup(fid, state, mats, M, pickable, true);
       rootGroup.add(fg);
     });
 
     // Vertical red alignment axes in X-Ray mode
     if (mats.isXray) {
-      const ox = -cfg.width / 2;
-      const oz = -D / 2;
+      const ox = isV3 ? cfg.originX : -cfg.width / 2;
+      const oz = isV3 ? cfg.originZ : -D / 2;
       cfg.axesX.forEach((ax) =>
         cfg.axesZ.forEach((az) => {
           const pts = [new THREE.Vector3(ox + ax, 0, oz + az), new THREE.Vector3(ox + ax, M.yN2Top + 4, oz + az)];
@@ -978,22 +1016,26 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
 
     // Overall 3D Dimensions
     if (state.showDims) {
-      const hw = cfg.width / 2;
-      const zF = D / 2 + 8;
-      const xR = hw + 12;
-      addDimensionLine(dimsGroup, [-hw, 1, zF], [hw, 1, zF], `Ancho ${cfg.width} cm`);
-      addDimensionLine(dimsGroup, [xR, 1, -D / 2], [xR, 1, D / 2], `Fondo ${D} cm`, 0xf59e0b);
-      addDimensionLine(dimsGroup, [xR, 0, -D / 2 - 6], [xR, M.totalH, -D / 2 - 6], `H = ${M.totalH.toFixed(0)} cm`, 0x10b981);
-      addDimensionLine(dimsGroup, [-hw - 10, 0, -D / 2], [-hw - 10, M.yN1Top, -D / 2], `N1 ${M.yN1Top.toFixed(0)} cm`);
-      addDimensionLine(dimsGroup, [-hw - 10, M.yN1Top, -D / 2], [-hw - 10, M.yN2Top, -D / 2], `N2 ${M.yN2Top.toFixed(0)} cm`, 0xf59e0b);
-      if (isV2) {
-        addDimensionLine(
-          dimsGroup,
-          [xR, M.yN2Top, oz + cfg.domePlatZ],
-          [xR, M.yRightTop, oz + cfg.domePlatZ],
-          `Domo ${M.yRightTop.toFixed(0)} cm`,
-          0xa78bfa
-        );
+      if (isV3) {
+        addV3AssembledDimensions(dimsGroup, M);
+      } else {
+        const hw = cfg.width / 2;
+        const zF = D / 2 + 8;
+        const xR = hw + 12;
+        addDimensionLine(dimsGroup, [-hw, 1, zF], [hw, 1, zF], `Ancho ${cfg.width} cm`);
+        addDimensionLine(dimsGroup, [xR, 1, -D / 2], [xR, 1, D / 2], `Fondo ${D} cm`, 0xf59e0b);
+        addDimensionLine(dimsGroup, [xR, 0, -D / 2 - 6], [xR, M.totalH, -D / 2 - 6], `H = ${M.totalH.toFixed(0)} cm`, 0x10b981);
+        addDimensionLine(dimsGroup, [-hw - 10, 0, -D / 2], [-hw - 10, M.yN1Top, -D / 2], `N1 ${M.yN1Top.toFixed(0)} cm`);
+        addDimensionLine(dimsGroup, [-hw - 10, M.yN1Top, -D / 2], [-hw - 10, M.yN2Top, -D / 2], `N2 ${M.yN2Top.toFixed(0)} cm`, 0xf59e0b);
+        if (isV2) {
+          addDimensionLine(
+            dimsGroup,
+            [xR, M.yN2Top, oz + cfg.domePlatZ],
+            [xR, M.yRightTop, oz + cfg.domePlatZ],
+            `Domo ${M.yRightTop.toFixed(0)} cm`,
+            0xa78bfa
+          );
+        }
       }
     }
   }

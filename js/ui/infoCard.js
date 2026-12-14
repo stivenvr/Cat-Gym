@@ -5,19 +5,39 @@
 export function updateBrandAndBOM(M) {
   const { cfg, D } = M;
   const isV2 = cfg.id === 'v2';
+  const isV3 = cfg.id === 'v3';
 
   document.getElementById('brand-title').textContent = cfg.name;
   document.getElementById('brand-sub').textContent = cfg.subtitle;
-  document.getElementById('brand-dot').classList.toggle('v2', isV2);
-  document.getElementById('pill-f6').textContent = cfg.f6Label;
+  const dot = document.getElementById('brand-dot');
+  dot.classList.toggle('v2', isV2);
+  dot.classList.toggle('v3', isV3);
+
+  // Sync bottom family dock labels for active version
+  Object.entries(cfg.dockLabels).forEach(([fid, label]) => {
+    const el = document.getElementById(`pill-${fid.toLowerCase()}`);
+    if (el) el.textContent = label;
+  });
 
   // Live BOM stats
   document.getElementById('bom-mdf').textContent = `${M.totalMdfM2.toFixed(2)} m²`;
-  document.getElementById('bom-mdf-sub').textContent =
-    M.totalMdfM2 <= 2.23 ? 'Cabe en ½ tablero' : '1 tablero MDF 15 mm';
+  document.getElementById('bom-mdf-sub').textContent = isV3
+    ? '7 tablas tuyas (0 cortes)'
+    : M.totalMdfM2 <= 2.23
+      ? 'Cabe en ½ tablero'
+      : '1 tablero MDF 15 mm';
   document.getElementById('bom-rope').textContent = `${Math.ceil(M.ropeMeters)} m`;
-  document.getElementById('bom-stairs').textContent = `${M.stairLen.toFixed(1)} × 16 cm`;
-  document.getElementById('bom-angle').textContent = `Inclinación ${M.stairAngleDeg.toFixed(0)}°`;
+
+  if (isV3) {
+    document.getElementById('bom-3-label').textContent = 'Tubos Usados';
+    document.getElementById('bom-stairs').textContent = `${(M.totalPostLenCm / 100).toFixed(2)} / 7.49 m`;
+    document.getElementById('bom-angle').textContent = '16 postes · 0 compras';
+  } else {
+    document.getElementById('bom-3-label').textContent = 'Escalera';
+    document.getElementById('bom-stairs').textContent = `${M.stairLen.toFixed(1)} × 16 cm`;
+    document.getElementById('bom-angle').textContent = `Inclinación ${M.stairAngleDeg.toFixed(0)}°`;
+  }
+
   document.getElementById('bom-height').textContent = `${M.totalH.toFixed(0)} cm`;
   document.getElementById('bom-footprint').textContent = `${cfg.width} × ${D} cm`;
 }
@@ -28,9 +48,9 @@ export function renderInfoCard(state, M, famData) {
   const subEl = document.getElementById('info-sub');
   const bodyEl = document.getElementById('info-body');
   const { cfg } = M;
-  const isV2 = cfg.id === 'v2';
-  const badgeClass = isV2 ? 'fam-badge v2' : 'fam-badge';
-  const noteClass = isV2 ? 'piece-note v2' : 'piece-note';
+  const vClass = cfg.id === 'v3' ? ' v3' : cfg.id === 'v2' ? ' v2' : '';
+  const badgeClass = `fam-badge${vClass}`;
+  const noteClass = `piece-note${vClass}`;
 
   if (state.selectedPiece) {
     const p = state.selectedPiece;
