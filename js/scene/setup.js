@@ -27,7 +27,8 @@ export function createSceneContext(container) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.maxPolarAngle = Math.PI / 2 - 0.02;
+  controls.minPolarAngle = 0.02;
+  controls.maxPolarAngle = Math.PI - 0.02;
   controls.minDistance = 45;
   controls.maxDistance = 1200;
 
