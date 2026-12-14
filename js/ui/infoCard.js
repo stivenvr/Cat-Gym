@@ -3,41 +3,30 @@
  */
 
 export function updateBrandAndBOM(M) {
-  const { cfg, D } = M;
-  const isV2 = cfg.id === 'v2';
-  const isV3 = cfg.id === 'v3';
+  const { cfg } = M;
 
   document.getElementById('brand-title').textContent = cfg.name;
   document.getElementById('brand-sub').textContent = cfg.subtitle;
   const dot = document.getElementById('brand-dot');
-  dot.classList.toggle('v2', isV2);
-  dot.classList.toggle('v3', isV3);
+  dot.classList.toggle('v2', cfg.accentClass === 'v2');
+  dot.classList.toggle('v3', cfg.accentClass === 'v3');
 
-  // Sync bottom family dock labels for active version
   Object.entries(cfg.dockLabels).forEach(([fid, label]) => {
     const el = document.getElementById(`pill-${fid.toLowerCase()}`);
     if (el) el.textContent = label;
   });
 
   // Live BOM stats
-  document.getElementById('bom-mdf').textContent = isV3 ? '0.00 m²' : `${M.newMdfM2.toFixed(2)} m²`;
-  document.getElementById('bom-mdf-sub').textContent = isV3
-    ? '100% tus 7 tablas (0 cortes)'
-    : `Reusas 7 tablas (${M.reusedMdfM2.toFixed(2)} m²)`;
+  document.getElementById('bom-mdf').textContent = `${M.newMdfM2.toFixed(2)} m²`;
+  document.getElementById('bom-mdf-sub').textContent = `Reusas 7 tablas (${M.reusedMdfM2.toFixed(2)} m²)`;
   document.getElementById('bom-rope').textContent = `${Math.ceil(M.ropeMeters)} m`;
 
-  if (isV3) {
-    document.getElementById('bom-3-label').textContent = 'Tubos Enteros';
-    document.getElementById('bom-stairs').textContent = '4 tubos · 0 cortes';
-    document.getElementById('bom-angle').textContent = '8 tapones · sobran 2 tubos';
-  } else {
-    document.getElementById('bom-3-label').textContent = 'Tubos / Escalera';
-    document.getElementById('bom-stairs').textContent = `${M.postCount} tubos (${M.cutCount} cortes)`;
-    document.getElementById('bom-angle').textContent = `Escalera ${M.stairLen.toFixed(0)} cm · ${M.stairAngleDeg.toFixed(0)}°`;
-  }
+  document.getElementById('bom-3-label').textContent = 'Escalera';
+  document.getElementById('bom-stairs').textContent = `${M.stairLen.toFixed(1)} × 16 cm`;
+  document.getElementById('bom-angle').textContent = `${M.stairAngleDeg.toFixed(0)}° · ${M.stairRungs} peldaños`;
 
   document.getElementById('bom-height').textContent = `${M.totalH.toFixed(0)} cm`;
-  document.getElementById('bom-footprint').textContent = `${cfg.width} × ${D} cm`;
+  document.getElementById('bom-footprint').textContent = `${cfg.width} × ${M.totalDepthFootprint.toFixed(0)} cm`;
 }
 
 export function renderInfoCard(state, M, famData) {
@@ -46,7 +35,7 @@ export function renderInfoCard(state, M, famData) {
   const subEl = document.getElementById('info-sub');
   const bodyEl = document.getElementById('info-body');
   const { cfg } = M;
-  const vClass = cfg.id === 'v3' ? ' v3' : cfg.id === 'v2' ? ' v2' : '';
+  const vClass = cfg.accentClass ? ` ${cfg.accentClass}` : '';
   const badgeClass = `fam-badge${vClass}`;
   const noteClass = `piece-note${vClass}`;
 

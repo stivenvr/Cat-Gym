@@ -141,73 +141,29 @@ export function buildCats(catGroup, state, M) {
   if (state.viewMode !== 'assembled' || state.catCount <= 0) return;
 
   const { cfg, D } = M;
-  const ox = cfg.id === 'v3' ? cfg.originX : -cfg.width / 2;
-  const oz = cfg.id === 'v3' ? cfg.originZ : -D / 2;
-  const isV2 = cfg.id === 'v2';
-  const isV3 = cfg.id === 'v3';
+  const ox = -cfg.width / 2;
+  const oz = -D / 2;
 
-  const placements = isV3
-    ? [
-        {
-          // Cat 1: Tuxedo perched on the top left bed (T5)
-          create: () => createStandingCat(PALETTES.tuxedo),
-          pos: [ox + cfg.t5.x, M.yT5Top, oz + cfg.t5.z],
-          rotY: -0.35
-        },
-        {
-          // Cat 2: Ginger curled on the top right bed (T7)
-          create: () => createCurledCat(PALETTES.ginger),
-          pos: [ox + cfg.t7.x, M.yT7Top, oz + cfg.t7.z],
-          rotY: 0.45
-        },
-        {
-          // Cat 3: Siamese curled in the wide center of N2 platform (T2)
-          create: () => createCurledCat(PALETTES.siamese),
-          pos: [ox + 33, M.yN2Top, oz + 22],
-          rotY: -0.5
-        }
-      ]
-    : isV2
-    ? [
-        {
-          // Cat 1: Ginger curled inside the transparent acrylic dome!
-          create: () => createCurledCat(PALETTES.ginger),
-          pos: [ox + cfg.domeCenterX, M.yRightTop - cfg.domeDepth + 1.4, oz + cfg.domeCenterZ],
-          rotY: 0.4
-        },
-        {
-          // Cat 2: Tuxedo perched on the top left mirador bed
-          create: () => createStandingCat(PALETTES.tuxedo),
-          pos: [ox + cfg.caveX, M.yBedLTop + 1.8, oz + cfg.caveZ],
-          rotY: -0.35
-        },
-        {
-          // Cat 3: Siamese curled in the XL hammock
-          create: () => createCurledCat(PALETTES.siamese),
-          pos: [ox + cfg.platLeftW + M.hammockSpan / 2, M.yN1Top - 8.2, oz + cfg.centralDepth / 2],
-          rotY: -0.6
-        }
-      ]
-    : [
-        {
-          // Cat 1: Tuxedo on top left bed ("U")
-          create: () => createStandingCat(PALETTES.tuxedo),
-          pos: [ox + cfg.caveX, M.yBedLTop + 1.8, oz + cfg.caveZ],
-          rotY: -0.35
-        },
-        {
-          // Cat 2: Ginger curled on right bed ("L")
-          create: () => createCurledCat(PALETTES.ginger),
-          pos: [ox + cfg.bedRightX, M.yRightTop + 1.8, oz + cfg.bedRightZ],
-          rotY: 0.5
-        },
-        {
-          // Cat 3: Siamese curled in the hammock
-          create: () => createCurledCat(PALETTES.siamese),
-          pos: [ox + cfg.platLeftW + M.hammockSpan / 2, M.yN1Top - 8.2, oz + cfg.centralDepth / 2],
-          rotY: -0.5
-        }
-      ];
+  const placements = [
+    {
+      // Cat 1: Tuxedo on top left bed ("U", T7)
+      create: () => createStandingCat(PALETTES.tuxedo),
+      pos: [ox + cfg.caveX, M.yBedLTop + 1.8, oz + cfg.caveZ],
+      rotY: -0.35
+    },
+    {
+      // Cat 2: Ginger curled on right bed ("L", T6)
+      create: () => createCurledCat(PALETTES.ginger),
+      pos: [ox + cfg.bedRightX, M.yRightTop + 1.8, oz + cfg.bedRightZ],
+      rotY: 0.5
+    },
+    {
+      // Cat 3: Siamese curled in the XL hammock
+      create: () => createCurledCat(PALETTES.siamese),
+      pos: [ox + cfg.platLeftW + M.hammockSpan / 2, M.yN1Top - 8.2, oz + cfg.centralDepth / 2],
+      rotY: -0.5
+    }
+  ];
 
   const count = Math.min(state.catCount, placements.length);
   for (let i = 0; i < count; i++) {

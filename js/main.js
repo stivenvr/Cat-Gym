@@ -12,7 +12,7 @@ import { bindUIControls } from './ui/controls.js';
 // APPLICATION STATE
 // ============================================================================
 const state = {
-  version: 'v3',          // 'v1' | 'v2' | 'v3'
+  version: 'p1',          // 'p1' | 'p2' | 'p3'
   viewMode: 'assembled',  // 'assembled' | 'catalog'
   matMode: 'tapizado',    // 'tapizado' | 'mdf' | 'xray'
   selectedFam: 'ALL',     // 'ALL' | 'F1'..'F7'
@@ -74,9 +74,8 @@ function focusView(fam = state.selectedFam) {
     return;
   }
 
-  // Assembled view camera framing
-  const camX = state.version === 'v1' ? 145 : 158;
-  ctx.animateCameraTo(new THREE.Vector3(camX, 132, 210), new THREE.Vector3(0, 80, 0));
+  // Assembled view camera framing (angled toward left/front to showcase T1 stairs)
+  ctx.animateCameraTo(new THREE.Vector3(-125, 118, 215), new THREE.Vector3(0, 74, 5));
 }
 
 // ============================================================================
@@ -119,7 +118,7 @@ ctx.renderer.domElement.addEventListener('pointerup', (e) => {
   if (hits.length > 0) {
     const hit = hits[0].object;
     hit.userData._origMat = hit.material;
-    const hiHex = state.version === 'v3' ? 0x059669 : state.version === 'v2' ? 0x7c3aed : 0x0284c7;
+    const hiHex = state.version === 'p3' ? 0x059669 : state.version === 'p2' ? 0x7c3aed : 0x0284c7;
 
     if (Array.isArray(hit.material)) {
       hit.material = hit.material.map((m) => {
