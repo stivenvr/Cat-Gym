@@ -199,7 +199,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         fam: 'F2',
         name: isV2 ? 'Plat. Izq. N1 Flotante [DE TU T6]' : 'Plat. Izq. N1 Flotante [DE TU T3]',
         dim: `${cfg.platLeftW}.0 × ${cfg.platLeftD}.0 × 1.5 cm (2 huecos Ø9.2)`,
-        note: 'Atraviesan los 2 tubos izquierdos continuos (sin espárragos) y apoya sobre 2 pasadores horizontales ocultos 1/4".',
+        note: 'Atraviesan los 2 tubos izquierdos continuos. Fijar con taco interno de madera (7 cm) + 3 escuadras en L de 2" por debajo + cabuya apretada arriba y abajo.',
         edges,
         xray
       },
@@ -226,8 +226,8 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
 
     if (assembledCoords) {
       cfg.axesZ.forEach((az) => {
-        addStopPin(g, ox + cfg.axesX[0], yBase, oz + az, cfg.diamLeft, mats, 'F2');
-        addStopPin(g, ox + cfg.axesX[1], yBase, oz + az, cfg.diamRight, mats, 'F2');
+        addStopPin(g, ox + cfg.axesX[0], yBase, oz + az, cfg.diamLeft, mats, 'F2', 7.2);
+        addStopPin(g, ox + cfg.axesX[1], yBase, oz + az, cfg.diamRight, mats, 'F2', 7.0);
       });
     }
 
@@ -374,7 +374,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         fam: 'F4',
         name: 'Plataforma Central Der. [TU TABLA T5] (1 hueco)',
         dim: '45.0 × 40.0 × 1.5 cm · 1 hueco Ø8.5',
-        note: 'La atraviesa el tubo entero de 99.5 cm (con pasador tope oculto debajo) para seguir subiendo hasta la parte superior derecha.',
+        note: 'La atraviesa el tubo entero de 99.5 cm. Fijar con taco interno (Ø7.0×7 cm) + 3 escuadras en L de 2" por debajo para cero cabeceo.',
         edges,
         xray
       },
@@ -382,7 +382,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     );
 
     if (assembledCoords) {
-      addStopPin(g, ox + cfg.axesX[1], M.yN2Bot, oz + cfg.axesZ[0], cfg.diamRight, mats, 'F4');
+      addStopPin(g, ox + cfg.axesX[1], M.yN2Bot, oz + cfg.axesZ[0], cfg.diamRight, mats, 'F4', 7.0);
     }
 
     if (mats.isOrigin) {
@@ -436,45 +436,28 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       pickable
     );
 
-    if (isV2) {
-      const portholeGeo = createPortholeWallGeometry(cd, ch, mdf, 7, 1);
-      const rightWall = addMesh(
-        caveG,
-        portholeGeo,
-        mats.cave,
-        cw / 2 - mdf / 2,
-        ch / 2,
-        0,
-        {
-          fam: 'F5',
-          name: 'Pared Lateral Der. (Ventana Ø 14) [MDF NUEVO]',
-          dim: `${cd}.0 × ${ch}.0 × 1.5 cm`,
-          note: 'Ojo de buey circular de Ø 14 cm hacia el domo acrílico.',
-          edges,
-          xray
-        },
-        pickable
-      );
-      rightWall.rotation.y = Math.PI / 2;
-    } else {
-      addMesh(
-        caveG,
-        new THREE.BoxGeometry(mdf, ch, cd),
-        mats.cave,
-        cw / 2 - mdf / 2,
-        ch / 2,
-        0,
-        {
-          fam: 'F5',
-          name: 'Pared Lateral Der. Cueva [MDF NUEVO]',
-          dim: `${cd}.0 × ${ch}.0 × 1.5 cm`,
-          note: 'Sale del retal de MDF nuevo.',
-          edges,
-          xray
-        },
-        pickable
-      );
-    }
+    // Right wall: circular porthole window (Ø 14 cm) facing the beds/dome & stairs in BOTH V1 and V2
+    const portholeGeo = createPortholeWallGeometry(cd, ch, mdf, 7, 1);
+    const rightWall = addMesh(
+      caveG,
+      portholeGeo,
+      mats.cave,
+      cw / 2 - mdf / 2,
+      ch / 2,
+      0,
+      {
+        fam: 'F5',
+        name: 'Pared Lateral Der. (Ojo de Buey Ø 14 cm) [MDF NUEVO]',
+        dim: `${cd}.0 × ${ch}.0 × 1.5 cm`,
+        note: isV2
+          ? 'Ojo de buey circular de Ø 14 cm hacia el domo acrílico y la escalera.'
+          : 'Ojo de buey circular de Ø 14 cm hacia la cama derecha y la escalera (ventilación y juego entre gatos).',
+        edges,
+        xray
+      },
+      pickable
+    );
+    rightWall.rotation.y = Math.PI / 2;
 
     addMesh(
       caveG,
@@ -1117,7 +1100,7 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
           } else if (fid === 'F5') {
             addDimensionLine(dimsGroup, [cx - cfg.caveW / 2, 1, 22], [cx + cfg.caveW / 2, 1, 22], `${cfg.caveW} cm`);
             addDimensionLine(dimsGroup, [cx + cfg.caveW / 2 + 5, 0, 16], [cx + cfg.caveW / 2 + 5, 31.5, 16], '31.5 cm', 0x10b981);
-            addDimensionLine(dimsGroup, [cx - 9, 10, 21], [cx + 9, 10, 21], isV2 ? 'Arco + Ventana Ø14' : 'Arco 18×20', 0xf59e0b);
+            addDimensionLine(dimsGroup, [cx - 9, 10, 21], [cx + 9, 10, 21], 'Arco + Ojo de Buey Ø14', 0xf59e0b);
           } else if (fid === 'F6') {
             if (isV2) {
               addDimensionLine(dimsGroup, [cx - 50, 1, 25], [cx - 8, 1, 25], 'T7: 41.2×36.7');

@@ -116,7 +116,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
         fam: 'F2',
         name: 'Escalón Flotante N1 — Tabla T6 (2 huecos)',
         dim: '45.0 × 35.0 × 1.5 cm · Huecos Ø9.2 y Ø8.5',
-        note: 'Se desliza por los 2 tubos izquierdos enteros y apoya sobre 2 pasadores horizontales ocultos (1/4") + la cabuya debajo.',
+        note: 'Se desliza por los 2 tubos izquierdos enteros (tela doblada en el hueco a presión) y se fija con taco interno de 7 cm + 3 escuadras en L de 2" por debajo (ver Rayos X).',
         edges,
         xray
       },
@@ -125,8 +125,8 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     if (mats.isOrigin) addOriginTag(g, cx + 6, yPos + 3.2, cz + cfg.t6.d / 2 - 2, 'T6', 'reused');
 
     if (assembledCoords) {
-      addStopPin(g, ox + xL, M.yT6Bot, oz + zB, cfg.diamRear, mats, 'F2');
-      addStopPin(g, ox + xL, M.yT6Bot, oz + zF, cfg.diamFront, mats, 'F2');
+      addStopPin(g, ox + xL, M.yT6Bot, oz + zB, cfg.diamRear, mats, 'F2', 7.2);
+      addStopPin(g, ox + xL, M.yT6Bot, oz + zF, cfg.diamFront, mats, 'F2', 7.0);
     }
   }
 
@@ -152,7 +152,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
         fam: 'F3',
         name: 'Plataforma Central Flotante N2 — Tabla T2 (4 huecos)',
         dim: '64.5 × 41.4 × 1.5 cm · 4 huecos pasantes',
-        note: 'Atraviesa los 4 tubos enteros. Su altura se regula con los 4 pasadores tope (1/4") sin cortar ningún tubo. Se ancla también a la pared trasera.',
+        note: 'Atraviesa los 4 tubos enteros. Se fija a la altura deseada con tacos internos de 7 cm + escuadras en L ocultas por debajo (cero cabeceo) y 2 escuadras atrás a la pared.',
         edges,
         xray
       },
@@ -161,10 +161,10 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     if (mats.isOrigin) addOriginTag(g, cx, yPos + 3.2, cz + cfg.t2.d / 2 - 2, 'T2', 'reused');
 
     if (assembledCoords) {
-      addStopPin(g, ox + xL, M.yN2Bot, oz + zB, cfg.diamRear, mats, 'F3');
-      addStopPin(g, ox + xR, M.yN2Bot, oz + zB, cfg.diamRear, mats, 'F3');
-      addStopPin(g, ox + xL, M.yN2Bot, oz + zF, cfg.diamFront, mats, 'F3');
-      addStopPin(g, ox + xR, M.yN2Bot, oz + zF, cfg.diamFront, mats, 'F3');
+      addStopPin(g, ox + xL, M.yN2Bot, oz + zB, cfg.diamRear, mats, 'F3', 7.2);
+      addStopPin(g, ox + xR, M.yN2Bot, oz + zB, cfg.diamRear, mats, 'F3', 7.2);
+      addStopPin(g, ox + xL, M.yN2Bot, oz + zF, cfg.diamFront, mats, 'F3', 7.0);
+      addStopPin(g, ox + xR, M.yN2Bot, oz + zF, cfg.diamFront, mats, 'F3', 7.0);
     }
 
     [-16, 16].forEach((dx, idx) => {
@@ -204,7 +204,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
         fam: 'F4',
         name: 'Plataforma N3 Der. — Tabla T3 (1 hueco)',
         dim: '50.0 × 45.0 × 1.5 cm · 1 hueco Ø9.2',
-        note: 'Al frente apoya sobre el tope del tubo entero de 99.5 cm; atrás pasa el tubo entero de 152 cm con pasador tope debajo.',
+        note: 'Al frente apoya sobre el tope del tubo entero de 99.5 cm; atrás pasa el tubo entero de 152 cm fijado con taco interno de 7 cm + 3 escuadras en L debajo.',
         edges,
         xray
       },
@@ -213,7 +213,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     if (mats.isOrigin) addOriginTag(g, cx + 6, yPos + 3.2, cz + cfg.t3.d / 2 - 2, 'T3', 'reused');
 
     if (assembledCoords) {
-      addStopPin(g, ox + xR, M.yT3Bot, oz + zB, cfg.diamRear, mats, 'F4');
+      addStopPin(g, ox + xR, M.yT3Bot, oz + zB, cfg.diamRear, mats, 'F4', 7.2);
     }
   }
 
@@ -234,7 +234,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
         fam: 'F5',
         name: 'Mirador N3 Izq. — Tabla T4 (1 hueco)',
         dim: '45.0 × 40.0 × 1.5 cm · 1 hueco Ø9.2',
-        note: 'Al frente apoya sobre el tope del tubo entero de 99.5 cm; atrás pasa el tubo entero de 150.5 cm con pasador tope debajo.',
+        note: 'Al frente apoya sobre el tope del tubo entero de 99.5 cm; atrás pasa el tubo entero de 150.5 cm fijado con taco interno de 7 cm + 3 escuadras en L debajo.',
         edges,
         xray
       },
@@ -243,7 +243,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     if (mats.isOrigin) addOriginTag(g, cx - 5, yPos + 3.2, cz + cfg.t4.d / 2 - 2, 'T4', 'reused');
 
     if (assembledCoords) {
-      addStopPin(g, ox + xL, M.yT4Bot, oz + zB, cfg.diamRear, mats, 'F5');
+      addStopPin(g, ox + xL, M.yT4Bot, oz + zB, cfg.diamRear, mats, 'F5', 7.2);
     }
   }
 

@@ -137,25 +137,67 @@ export function createBoardWithCircularCutout(
 }
 
 /**
- * Adds a horizontal steel stop pin (pasador tope 1/4" with washers/nuts) right
- * underneath a pass-through "floating" board so it cannot slide down the tube.
+ * Adds the rock-solid "Method 1" floating-board assembly underneath a pass-through
+ * board (visible in MDF Crudo & Rayos X):
+ *  - Internal solid wood plug (Ø int × 7 cm) fixed inside the cardboard tube
+ *  - 3 metallic 2" L-brackets screwed to the underside of the board AND through
+ *    the cardboard directly into the internal wood plug (zero wobble).
  */
-export function addStopPin(parent, x, yUnderBoard, z, tubeDiam, mats, fam = 'F7') {
+export function addStopPin(parent, x, yUnderBoard, z, tubeDiam, mats, fam = 'F7', intDiam = null) {
   if (!mats.showHardware) return;
-  const pinLen = tubeDiam + 4.4;
-  const pinGeo = new THREE.CylinderGeometry(0.45, 0.45, pinLen, 10);
-  pinGeo.rotateZ(Math.PI / 2);
-  addMesh(parent, pinGeo, mats.metal, x, yUnderBoard - 0.65, z, {
-    fam,
-    name: 'Pasador Tope Horizontal (1/4")',
-    dim: `Ø 1/4" × ${pinLen.toFixed(1)} cm + arandelas`,
-    note: 'Atraviesa el tubo de lado a lado justo debajo de la tabla pasante para que no pueda deslizarse hacia abajo.',
-    pickable: false
-  });
-  // Support collar ring right under board
-  const collarGeo = new THREE.TorusGeometry(tubeDiam / 2 + 0.55, 0.45, 8, 24);
-  collarGeo.rotateX(Math.PI / 2);
-  addMesh(parent, collarGeo, mats.metal, x, yUnderBoard - 0.55, z, { fam, pickable: false });
+  const rOut = tubeDiam / 2;
+  const rIn = (intDiam || tubeDiam - 1.6) / 2;
+
+  // 1. Internal solid wood plug (7 cm tall) centered right below the board
+  const plugH = 7.0;
+  addMesh(
+    parent,
+    new THREE.CylinderGeometry(rIn, rIn, plugH, 18),
+    mats.plug,
+    x,
+    yUnderBoard - plugH / 2 + 1.0,
+    z,
+    {
+      fam,
+      name: 'Taco Interno de Madera (Anclaje Flotante)',
+      dim: `Ø ${(rIn * 2).toFixed(1)} × ${plugH}.0 cm`,
+      note: 'Se baja con colbón hasta la marca de la tabla y se fija con 4 tornillos por fuera. Recibe los tornillos de las escuadras en L.',
+      pickable: false
+    }
+  );
+
+  // 2. Three 2" metallic L-brackets at 120° around the tube under the board
+  const legLen = 4.2;
+  const thick = 0.45;
+  const width = 1.8;
+  for (let i = 0; i < 3; i++) {
+    const angle = (i * Math.PI * 2) / 3 + Math.PI / 6;
+    const brG = new THREE.Group();
+    brG.position.set(x, yUnderBoard, z);
+    brG.rotation.y = angle;
+
+    // Vertical leg pressed against tube outer wall (screws into internal wood plug)
+    addMesh(
+      brG,
+      new THREE.BoxGeometry(thick, legLen, width),
+      mats.metal,
+      rOut + thick / 2,
+      -legLen / 2,
+      0,
+      { fam, pickable: false }
+    );
+    // Horizontal leg pressed flat against underside of floating board
+    addMesh(
+      brG,
+      new THREE.BoxGeometry(legLen, thick, width),
+      mats.metal,
+      rOut + legLen / 2,
+      -thick / 2,
+      0,
+      { fam, pickable: false }
+    );
+    parent.add(brG);
+  }
 }
 
 /**

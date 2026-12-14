@@ -16,8 +16,8 @@ export const DESIGNS = {
     shortName: 'V1 · Clásico',
     subtitle: 'Solo 5 tubos pasantes (1 entero, 4 cortes) · 10 tapones · ~0.72 m² MDF nuevo',
     summary:
-      'Versión clásica optimizada con tubos pasantes (tablas flotantes con pasador tope oculto): baja de 10 a solo 5 tubos (el derecho trasero de 99.5 cm va 100% entero de la base hasta la cama derecha!), elimina todos los espárragos doble rosca y te deja 2 tubos completos de repuesto.',
-    spots: ['Hamaca 42 cm N1', 'Cueva reforzada N2', 'Cama "L" T6 (35×35)', 'Cama "U" T7 (41.2×36.7)'],
+      'Versión clásica optimizada con tubos pasantes (fijados con taco interno de madera + escuadras en L ocultas para cero juego): baja de 10 a solo 5 tubos (el derecho trasero de 99.5 cm va 100% entero), cueva con ojo de buey circular hacia las camas y 2 tubos completos de repuesto.',
+    spots: ['Hamaca 42 cm N1', 'Cueva ojo de buey Ø14', 'Cama "L" T6 (35×35)', 'Cama "U" T7 (41.2×36.7)'],
     dockLabels: {
       F1: 'F1 Base T1+T2',
       F2: 'F2 Nivel 1',
@@ -67,7 +67,7 @@ export const DESIGNS = {
     shortName: 'V2 · Domo Acrílico',
     subtitle: 'Solo 7 tramos (1 tubo 99.5 entero, 5 cortes) · 0 espárragos · Sobran 2 tubos enteros',
     summary:
-      'Versión con domo acrílico en tu tabla T3 (50×45) usando tubos pasantes con pasadores tope ocultos: el tubo trasero derecho de 99.5 cm va 100% entero desde la base hasta sostener el domo, y los tubos de 152 cm y 148 cm te quedan enteros de repuesto.',
+      'Versión con domo acrílico en tu tabla T3 (50×45) usando tubos pasantes fijados con tacos internos + escuadras en L de 2" debajo de cada tabla flotante (cero cabeceo): el tubo trasero derecho de 99.5 cm va 100% entero hasta el domo y te sobran los tubos de 152 y 148 cm enteros.',
     spots: ['Hamaca XL 42 cm', 'Cueva ventana Ø14', 'Domo Ø 32 en T3', 'Cama Mirador T7'],
     dockLabels: {
       F1: 'F1 Base T1+T2',
@@ -127,7 +127,7 @@ export const DESIGNS = {
     shortName: 'V3 · Solo Tus Materiales',
     subtitle: '4 tubos 100% ENTEROS (0 cortes) + 7 tablas enteras · Solo 8 tapones · Patas 10 cm',
     summary:
-      'Máximo ahorro y mínima carpintería: usa 4 de tus tubos 100% ENTEROS sin hacer un solo corte (150.5, 152.0 y 2×99.5 cm) pasando a través de huecos en tus tablas con pasadores tope ocultos debajo. Solo 8 tapones, 0 espárragos, 0 madera nueva y te sobran 2 tubos completos (148 y 99.5 cm).',
+      'Máximo ahorro y mínima carpintería: 4 tubos 100% ENTEROS (0 cortes: 150.5, 152.0 y 2×99.5 cm) pasando por huecos ajustados en tus 7 tablas, fijadas sin juego con tacos internos de madera (7 cm) + 3 escuadras en L ocultas debajo y cabuya apretada. Sobran 2 tubos enteros.',
     spots: ['Escalón T6 (45×35)', 'Central T2 (64.5×41.4)', 'Plat. T3 (50×45)', 'Mirador T4 (45×40)', 'Cama T5 (163 cm)', 'Cama T7 (165 cm)'],
     dockLabels: {
       F1: 'F1 Base T1',
@@ -365,39 +365,39 @@ export function getFamilyCatalogData(state, M) {
       },
       F2: {
         title: 'F2 — Escalón Flotante N1 (Tabla T6 pasante)',
-        sub: `Altura ${M.yT6Top.toFixed(0)} cm · 2 huecos pasantes (Ø9.2 y Ø8.5 cm) + 2 pasadores`,
-        note: 'Tu tabla T6 (45×35) se desliza por los dos tubos izquierdos y descansa sobre 2 pasadores horizontales ocultos (1/4") debajo de la tabla.',
+        sub: `Altura ${M.yT6Top.toFixed(0)} cm · 2 huecos (Ø9.2 y Ø8.5) · Tacos internos + escuadras L`,
+        note: 'Truco cero juego: hueco 2–3 mm mayor al tubo (la tela peluche doblada hacia adentro ajusta a presión), taco de madera interno de 7 cm fijado con 4 tornillos por fuera y 3 escuadras en L de 2" bajo la tabla.',
         cuts: [
           ['Escalón N1 [TU TABLA T6]', '1', '45.0 × 35.0 cm'],
-          ['Huecos pasantes + topes', '2', 'Ø 9.2 + Ø 8.5 cm']
+          ['Tacos internos + escuadras L 2"', '2 + 6', 'Ø7.2 / Ø7.0 × 7 cm']
         ]
       },
       F3: {
         title: 'F3 — Plataforma Central Flotante N2 (Tabla T2)',
-        sub: `Altura ${M.yN2Top.toFixed(0)} cm · 4 huecos pasantes + 4 pasadores + anclaje pared`,
-        note: 'Tu tabla T2 (64.5×41.4) atraviesa los 4 tubos enteros. Puedes elegir su altura exacta antes de poner los 4 pasadores tope (sin cortar ningún tubo!).',
+        sub: `Altura ${M.yN2Top.toFixed(0)} cm · 4 huecos pasantes + tacos internos + anclaje pared`,
+        note: 'Los 4 tubos paralelos bloquean el cabeceo. Cada hueco lleva taco interno de 7 cm + escuadras L ocultas debajo, cabuya apretada arriba/abajo y 2 escuadras traseras a la pared.',
         cuts: [
           ['Plataforma Central [TU TABLA T2]', '1', '64.5 × 41.4 cm'],
-          ['Huecos pasantes + topes', '4', '2×Ø9.2 + 2×Ø8.5 cm'],
+          ['Tacos internos + escuadras L 2"', '4 + 12', '2×Ø7.2 · 2×Ø7.0 × 7 cm'],
           ['Escuadras anclaje pared N2', '2', 'En L (borde trasero)']
         ]
       },
       F4: {
         title: 'F4 — Plataforma N3 Der. (Tabla T3: 50×45)',
-        sub: `Altura ${M.yT3Top.toFixed(0)} cm · Apoya en tubo 99.5 + 1 hueco pasante Ø9.2`,
-        note: 'Al frente apoya directo sobre la punta del tubo entero de 99.5 cm, y atrás pasa el tubo de 152 cm con pasador tope oculto debajo.',
+        sub: `Altura ${M.yT3Top.toFixed(0)} cm · Apoya en tubo 99.5 + taco interno trasero Ø7.2`,
+        note: 'Al frente atornilla al tapón superior del tubo de 99.5 cm; atrás usa taco interno de 7 cm + 3 escuadras en L de 2" bajo la tabla (ver modo Rayos X).',
         cuts: [
           ['Plataforma Der. [TU TABLA T3]', '1', '50.0 × 45.0 cm'],
-          ['Hueco pasante trasero', '1', 'Ø 9.2 cm + pasador 1/4"']
+          ['Hueco trasero + taco interno', '1', 'Ø 9.2 · taco Ø7.2×7 + 3 L']
         ]
       },
       F5: {
         title: 'F5 — Mirador N3 Izq. (Tabla T4: 45×40)',
-        sub: `Altura ${M.yT4Top.toFixed(0)} cm · Apoya en tubo 99.5 + 1 hueco pasante Ø9.2`,
-        note: 'Apoya al frente sobre el tubo entero de 99.5 cm y atrás la atraviesa el tubo de 150.5 cm con pasador tope debajo.',
+        sub: `Altura ${M.yT4Top.toFixed(0)} cm · Apoya en tubo 99.5 + taco interno trasero Ø7.2`,
+        note: 'Al frente atornilla al tapón superior del tubo de 99.5 cm; atrás usa taco interno de 7 cm + 3 escuadras en L de 2" bajo la tabla para cero cabeceo.',
         cuts: [
           ['Mirador N3 [TU TABLA T4]', '1', '45.0 × 40.0 cm'],
-          ['Hueco pasante trasero', '1', 'Ø 9.2 cm + pasador 1/4"']
+          ['Hueco trasero + taco interno', '1', 'Ø 9.2 · taco Ø7.2×7 + 3 L']
         ]
       },
       F6: {
@@ -411,14 +411,14 @@ export function getFamilyCatalogData(state, M) {
       },
       F7: {
         title: 'F7 — 4 Tubos 100% ENTEROS (¡0 cortes!)',
-        sub: '5.01 m usados · Solo 8 tapones + 8 pasadores · Sobran 2 tubos enteros',
-        note: 'No cortas NINGÚN tubo. Cada tabla flotante descansa sobre un pasador pasante de 1/4" (o tarugo Ø 12 mm) + el hombro de la cabuya apretada con colbón.',
+        sub: '5.01 m usados · 8 tapones extremos + 8 tacos internos · Sobran 2 tubos',
+        note: 'Fijación ultra firme (ver modo Rayos X): cada tabla flotante se apoya en un taco interno de 7 cm (bajado con colbón y palo de escoba + 4 tornillos por fuera) + 3 escuadras en L de 2" debajo + tela peluche a presión en el hueco + cabuya apretada arriba y abajo.',
         cuts: [
           ['Tubo 150.5 (Ø9.0/7.2) Izq-Atrás', '1', 'ENTERO (0 cortes)'],
           ['Tubo 152.0 (Ø9.0/7.2) Der-Atrás', '1', 'ENTERO (0 cortes)'],
           ['2× Tubo 99.5 (Ø8.3/7.0) Frente', '2', 'ENTEROS (0 cortes)'],
           ['Tubos 148.0 + 99.5 #3', '0', '¡Sobran 2 tubos ENTEROS!'],
-          ['Tapones madera + Pasadores 1/4"', '8 + 8', '4×Ø7.2 · 4×Ø7.0 · 8 topes']
+          ['Tapones extremos + Tacos internos', '8 + 8', 'Tacos de 7 cm + escuadras L 2"']
         ]
       }
     };
@@ -441,9 +441,9 @@ export function getFamilyCatalogData(state, M) {
       ]
     },
     F2: {
-      title: 'F2 — Nivel 1 Flotante (Tablas pasantes + Hamaca)',
-      sub: `Altura ${M.yN1Top.toFixed(0)} cm · 4 huecos pasantes + 4 pasadores tope ocultos`,
-      note: 'Las 4 columnas suben de una sola pieza atravesando las dos plataformas de N1 (sin cortar ni usar espárragos). Cada tabla descansa sobre 2 pasadores horizontales 1/4" ocultos debajo.',
+      title: 'F2 — Nivel 1 Flotante (Tacos internos + Escuadras L)',
+      sub: `Altura ${M.yN1Top.toFixed(0)} cm · 4 huecos pasantes + 4 tacos internos (7 cm) + escuadras L`,
+      note: 'Las 4 columnas suben enteras atravesando N1. Debajo de cada hueco va un taco de madera interno (7 cm) fijado con 4 tornillos por fuera + 3 escuadras en L de 2" atornilladas a la tabla y al taco (cero juego; ver Rayos X).',
       cuts: [
         [isV2 ? 'Plat. Izq. [DE TU T6] (2 huecos Ø9.2)' : 'Plat. Izq. [DE TU T3] (2 huecos Ø9.2)', '1', `22.0 × ${cfg.platLeftD}.0 cm`],
         ['Balcón Der. [MDF NUEVO] (2 huecos Ø8.5)', '1', `22.0 × ${D}.0 cm`],
@@ -463,8 +463,8 @@ export function getFamilyCatalogData(state, M) {
     },
     F4: {
       title: 'F4 — Plataforma Central N2 (T4 + T5 · 1 hueco pasante)',
-      sub: `90.0 × 40.0 cm · T5 lleva 1 hueco pasante Ø8.5 para el tubo entero de 99.5 cm`,
-      note: 'Tres de las columnas terminan atornilladas bajo T4+T5, mientras la columna trasera derecha (99.5 cm ENTERA) atraviesa T5 con pasador tope para seguir subiendo hasta sostener la parte superior derecha.',
+      sub: `90.0 × 40.0 cm · T5 lleva taco interno (Ø7.0×7 cm) + 3 escuadras L bajo el tubo entero`,
+      note: 'Tres columnas terminan atornilladas bajo T4+T5; el tubo trasero derecho (99.5 cm ENTERO) atraviesa T5 fijado con taco interno de 7 cm + 3 escuadras en L de 2" debajo y cabuya a tope arriba/abajo.',
       cuts: [
         ['Central Izq. [TU TABLA T4]', '1', '45.0 × 40.0 cm (0 huecos)'],
         ['Central Der. [TU TABLA T5]', '1', '45.0 × 40.0 cm (1 hueco Ø8.5)'],
@@ -472,13 +472,15 @@ export function getFamilyCatalogData(state, M) {
       ]
     },
     F5: {
-      title: isV2 ? 'F5 — Cueva con Ventana [MDF Nuevo]' : 'F5 — Cueva Reforzada [MDF Nuevo]',
-      sub: `${cfg.caveW} × ${cfg.caveD} × ${cfg.caveH} cm · Interior 100% libre de tubos`,
-      note: 'Como los tubos izquierdos terminan justo debajo de T4, el interior de la cueva queda completamente despejado.',
+      title: 'F5 — Cueva con Ojo de Buey Ø 14 cm [MDF Nuevo]',
+      sub: `${cfg.caveW} × ${cfg.caveD} × ${cfg.caveH} cm · Arco 18×20 + ojo de buey lateral Ø 14 cm`,
+      note: isV2
+        ? 'Ojo de buey circular de Ø 14 cm en la pared derecha mirando al domo acrílico y escalera. Interior 100% libre de tubos.'
+        : 'Ojo de buey circular de Ø 14 cm en la pared derecha mirando hacia la cama derecha y la escalera para ventilación y juego. Interior 100% libre de tubos.',
       cuts: [
         ['Techo cueva [MDF NUEVO]', '1', `${cfg.caveW}.0 × ${cfg.caveD}.0 cm`],
-        ['Laterales [MDF NUEVO]', '2', `${cfg.caveD}.0 × ${cfg.caveH}.0 cm`],
-        ['Trasera + Frontal [MDF NUEVO]', '2', `${(cfg.caveW - 3).toFixed(1)} × ${cfg.caveH}.0 cm`],
+        ['Lateral izq. + Lateral ojo de buey', '2', `${cfg.caveD}.0 × ${cfg.caveH}.0 cm`],
+        ['Trasera + Frontal arco [MDF NUEVO]', '2', `${(cfg.caveW - 3).toFixed(1)} × ${cfg.caveH}.0 cm`],
         ['Listones pino esquinas', '4', '2.0 × 2.0 × 30.0 cm']
       ]
     },
@@ -519,7 +521,7 @@ export function getFamilyCatalogData(state, M) {
             ['Tubo 99.5 #3 (Ø8.3) Domo + Alto', '3', `2×${M.domeLeftPostH.toFixed(1)} + ${cfg.topPostH} cm (2 cortes)`],
             ['Tubo 150.5 (Ø9.0) Izq. ×2', '2', `2×${M.baseToN2H.toFixed(1)} cm Base→N2 (2 cortes)`],
             ['Tubos 152.0 + 148.0 cm', '0', '¡Sobran 2 tubos ENTEROS!'],
-            ['Tapones + Pasadores tope 1/4"', '14 + 5', '4×Ø7.2 · 10×Ø7.0 · 5 topes']
+            ['Tapones + Tacos internos (7 cm)', '14 + 5', 'Escuadras L 2" bajo tablas']
           ]
         : [
             ['Tubo 99.5 #1 (Ø8.3) Der-Atrás', '1', 'ENTERO Base→Cama T6 (0 cortes)'],
@@ -527,7 +529,7 @@ export function getFamilyCatalogData(state, M) {
             ['Tubo 150.5 (Ø9.0) Izq. ×2', '2', `2×${M.baseToN2H.toFixed(1)} cm Base→N2 (2 cortes)`],
             ['Tubo 148.0 (Ø8.5) Sobre Cueva', '1', '40.0 cm (1 corte, sobra 108 cm)'],
             ['Tubos 152.0 + 99.5 #3', '0', '¡Sobran 2 tubos ENTEROS!'],
-            ['Tapones + Pasadores tope 1/4"', '10 + 5', '4×Ø7.2 · 4×Ø7.0 · 2×Ø7.5']
+            ['Tapones + Tacos internos (7 cm)', '10 + 5', 'Escuadras L 2" bajo tablas']
           ]
     }
   };
