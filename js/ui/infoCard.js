@@ -10,6 +10,7 @@ export function updateBrandAndBOM(M) {
   const dot = document.getElementById('brand-dot');
   dot.classList.toggle('v2', cfg.accentClass === 'v2');
   dot.classList.toggle('v3', cfg.accentClass === 'v3');
+  dot.classList.toggle('v4', cfg.accentClass === 'v4');
 
   Object.entries(cfg.dockLabels).forEach(([fid, label]) => {
     const el = document.getElementById(`pill-${fid.toLowerCase()}`);

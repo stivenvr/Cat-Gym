@@ -91,6 +91,11 @@ body {
   box-shadow: 0 0 10px var(--accent-v3);
 }
 
+.brand-dot.v4 {
+  background: var(--accent-2);
+  box-shadow: 0 0 10px var(--accent-2);
+}
+
 .brand h1 {
   font-size: 13px;
   font-weight: 700;
@@ -157,6 +162,12 @@ body {
   background: var(--accent-v3);
   color: #0b1120;
   box-shadow: 0 2px 10px rgba(52, 211, 153, 0.4);
+}
+
+.btn.active-v4 {
+  background: var(--accent-2);
+  color: #0b1120;
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.45);
 }
 
 .icon-btn {
@@ -515,6 +526,10 @@ input[type="range"] {
   background: var(--accent-v3);
 }
 
+.fam-badge.v4 {
+  background: var(--accent-2);
+}
+
 .info-title {
   font-size: 13px;
   font-weight: 700;
@@ -588,6 +603,11 @@ input[type="range"] {
 .piece-note.v3 {
   background: rgba(52, 211, 153, 0.12);
   border-left-color: var(--accent-v3);
+}
+
+.piece-note.v4 {
+  background: rgba(245, 158, 11, 0.14);
+  border-left-color: var(--accent-2);
 }
 
 .spot-list {

@@ -12,7 +12,7 @@ import { bindUIControls } from './ui/controls.js';
 // APPLICATION STATE
 // ============================================================================
 const state = {
-  version: 'p1',          // 'p1' | 'p2' | 'p3'
+  version: 'p4',          // 'p1' | 'p2' | 'p3' | 'p4'
   viewMode: 'assembled',  // 'assembled' | 'catalog'
   matMode: 'tapizado',    // 'tapizado' | 'mdf' | 'xray'
   selectedFam: 'ALL',     // 'ALL' | 'F1'..'F7'
@@ -118,7 +118,8 @@ ctx.renderer.domElement.addEventListener('pointerup', (e) => {
   if (hits.length > 0) {
     const hit = hits[0].object;
     hit.userData._origMat = hit.material;
-    const hiHex = state.version === 'p3' ? 0x059669 : state.version === 'p2' ? 0x7c3aed : 0x0284c7;
+    const hiHex =
+      state.version === 'p4' ? 0xd97706 : state.version === 'p3' ? 0x059669 : state.version === 'p2' ? 0x7c3aed : 0x0284c7;
 
     if (Array.isArray(hit.material)) {
       hit.material = hit.material.map((m) => {

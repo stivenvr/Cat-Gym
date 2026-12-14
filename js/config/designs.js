@@ -119,6 +119,32 @@ export const DESIGNS = {
     stairReused: true, // ~43.4 cm -> cabe en T3!
     leftBalcony: true,
     rightBalcony: false
+  },
+
+  p4: {
+    ...SHARED_FRAME,
+    id: 'p4',
+    badge: 'P4',
+    accentClass: 'v4',
+    stairMode: 'n2_to_t1',
+    name: 'Gimnasio Felino 3D — P4 Directa T4 → T1 (71°)',
+    shortName: 'P4 · Directa T4 → T1',
+    subtitle: 'Borde de T4 (puerta cueva) → Base T1 · 71° · 71.9 cm · 5 peldaños · No sobresale',
+    summary:
+      'Propuesta 4: Escalera directa desde el borde frontal de T4 (frente a la puerta de la cueva) bajando directo sobre la base T1 sin sobresalir del mueble (65 cm de fondo total). Queda empinada (~71°, tipo rampa rascadora para trepar) y deja todo el lado derecho libre.',
+    spots: ['Rampa directa T4→T1 (71°)', 'Hamaca 42 cm N1', 'Cueva ojo de buey Ø14', 'Camas T7 + T6'],
+    dockLabels: {
+      F1: 'F1 Base T1+T2',
+      F2: 'F2 Nivel 1',
+      F3: 'F3 Rampa T4→T1',
+      F4: 'F4 Central T4+T5',
+      F5: 'F5 Cueva',
+      F6: 'F6 Camas T7+T6',
+      F7: 'F7 5 Tubos'
+    },
+    stairReused: false, // 71.9 cm -> MDF nuevo
+    leftBalcony: false,
+    rightBalcony: false
   }
 };
 
@@ -173,6 +199,13 @@ export function computeMetrics(state) {
     stairRun = balconyFree - 1.5;      // 23.5 cm at D=65
     stairX = cfg.axesX[0];             // 11.0 (centered on Plat. Izq. N1)
     stairRungs = 4;
+  } else if (cfg.stairMode === 'n2_to_t1') {
+    stairYBot = yBaseTop;              // 11.5 (lands directly on T1!)
+    stairYTop = yN2Top;                // 79.5 (front edge of T4 by cave door!)
+    stairRise = stairYTop - stairYBot; // 68.0 cm
+    stairRun = balconyFree - 1.5;      // 23.5 cm at D=65 (Z = 40 -> 63.5)
+    stairX = cfg.caveX;                // 18.0 (aligned with cave arched door!)
+    stairRungs = 5;
   } else {
     // balcony_left: Balcón Izq N1 -> N2 front edge near cave door
     stairYBot = yN1Top;
@@ -196,7 +229,7 @@ export function computeMetrics(state) {
 
   let newN1BoardCm2;
   let newStairCm2 = 0;
-  if (cfg.stairMode === 'n2_to_floor') {
+  if (cfg.stairMode === 'n2_to_floor' || cfg.stairMode === 'n2_to_t1') {
     newN1BoardCm2 = cfg.platRightW * cfg.centralDepth; // 22×40 (shrunk!)
     newStairCm2 = stairLen * 16 + stairRungs * (16 * 3);
   } else if (cfg.stairMode === 't1_to_n1') {
@@ -267,6 +300,7 @@ export function getFamilyCatalogData(state, M) {
   const isP1 = cfg.id === 'p1';
   const isP2 = cfg.id === 'p2';
   const isP3 = cfg.id === 'p3';
+  const isP4 = cfg.id === 'p4';
 
   return {
     F1: {
@@ -320,8 +354,18 @@ export function getFamilyCatalogData(state, M) {
               ['Peldaños antideslizantes [DE TU T3]', '4', '16.0 × 3.0 cm']
             ]
           }
-        : {
-            title: 'F3 — Escalera Balcón Izq. → Puerta Cueva [De tu T3]',
+        : isP4
+          ? {
+              title: 'F3 — Rampa Directa T4 → T1 [MDF Nuevo]',
+              sub: `Sube ${M.stairRise.toFixed(1)} cm · Largo ${sLen} cm · ${sAng}° · 5 peldaños`,
+              note: 'Baja directo desde el borde frontal de T4 (puerta de la cueva) hasta la base T1 sin sobresalir del mueble. A ~71° funciona como rampa rascadora vertical (pasa 12.6 cm por delante de N1 Izq. sin chocar).',
+              cuts: [
+                ['Tabla rampa T4→T1 [MDF NUEVO]', '1', `${sLen} × 16.0 cm`],
+                ['Peldaños antideslizantes [MDF NUEVO]', '5', '16.0 × 3.0 cm']
+              ]
+            }
+          : {
+              title: 'F3 — Escalera Balcón Izq. → Puerta Cueva [De tu T3]',
             sub: `Sube ${M.stairRise.toFixed(1)} cm · Largo ${sLen} cm · ${sAng}° · No sobresale`,
             note: 'Sube desde el balcón izquierdo de N1 hasta el borde de T4 frente a la cueva. Sale de tu tabla T3 (50×45) junto con Plat. Der. N1 (22×40) y los 4 peldaños.',
             cuts: [

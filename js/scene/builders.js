@@ -283,9 +283,11 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         note:
           cfg.stairMode === 'n2_to_floor'
             ? 'Rampa directa desde la puerta de la cueva (N2) hasta el piso delante de T1 (~59°, 6 peldaños).'
-            : cfg.stairMode === 't1_to_n1'
-              ? 'Escalera súper suave (53°) desde Base T1 hasta Plat. Izq. N1. Sale de tu tabla T3.'
-              : 'Escalera desde Balcón Izq. N1 hasta la puerta de la cueva (57°). Sale de tu tabla T3.',
+            : cfg.stairMode === 'n2_to_t1'
+              ? 'Rampa directa desde T4 (puerta de la cueva) hasta Base T1 (~71°, 5 peldaños, sin sobresalir de la base).'
+              : cfg.stairMode === 't1_to_n1'
+                ? 'Escalera súper suave (53°) desde Base T1 hasta Plat. Izq. N1. Sale de tu tabla T3.'
+                : 'Escalera desde Balcón Izq. N1 hasta la puerta de la cueva (57°). Sale de tu tabla T3.',
         edges,
         xray
       },
@@ -844,8 +846,8 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
   const pickable = [];
   const catalogAnchors = {};
   const { cfg, D } = M;
-  const accentColor = cfg.id === 'p3' ? 0x34d399 : cfg.id === 'p2' ? 0xa78bfa : 0x38bdf8;
-  const accentHex = cfg.id === 'p3' ? '#34d399' : cfg.id === 'p2' ? '#a78bfa' : '#38bdf8';
+  const accentColor = cfg.id === 'p4' ? 0xf59e0b : cfg.id === 'p3' ? 0x34d399 : cfg.id === 'p2' ? 0xa78bfa : 0x38bdf8;
+  const accentHex = cfg.id === 'p4' ? '#f59e0b' : cfg.id === 'p3' ? '#34d399' : cfg.id === 'p2' ? '#a78bfa' : '#38bdf8';
 
   if (state.viewMode === 'catalog') {
     const footprints = {
