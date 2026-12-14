@@ -4,8 +4,8 @@ Visor 3D interactivo y paramétrico para diseñar y construir un gimnasio para *
 
 ## Versiones incluidas
 
-- **V1 · Clásico (2–3 gatos)**: Diseño escalonado con base elevada de 10 cm + anclaje a pared, hamaca central amplia, escalera integrada, cueva reforzada y dos camas superiores ("U" y "L").
-- **V2 · Domo Acrílico (2–3 gatos)**: Incorpora una **cama cápsula de acrílico transparente (Ø 32 cm)** empotrada en un tablero MDF apoyado sobre 3 postes en triángulo (cero balanceo), cueva con ventana lateral circular, hamaca XL de 44 cm y cama mirador superior en "U".
+- **V1 · Clásico (Reutilizado)**: Aprovecha tus 7 tablas (une `T1+T2` como base `86.4×65`, `T4+T5` como plataforma central `90×40`, `T3` para N1 izq. + escalera, `T7` y `T6` para camas) y 10 postes de tus tubos reales (`Ø 9.0`, `8.3` y `8.5 cm`). Solo requiere ~`0.72 m²` de retal MDF nuevo para balcón derecho y cueva.
+- **V2 · Domo Acrílico (Reutilizado)**: Base `T1+T2`, central `T4+T5`, **domo acrílico transparente Ø 32 cm** empotrado en tu tabla `T3` (`50×45`) sobre 3 postes gruesos `Ø 9.0`, cama mirador `T7` (`41.2×36.7`) y 12 postes de tus tubos reales. Solo requiere el domo acrílico y ~`0.78 m²` de retal MDF nuevo.
 - **V3 · Solo Tus Materiales (2–3 gatos)**: Diseñado 100% con tus 7 tablas existentes sin ningún corte ni calado y solo 11 postes de tus tubos reales (Ø 9.0, 8.3 y 8.5 cm, sobrándote 1 tubo entero), con 2 rascadores largos de 72 cm, patas de 10 cm y doble anclaje a pared.
 
 ## Vistas y herramientas

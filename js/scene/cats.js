@@ -172,7 +172,7 @@ export function buildCats(catGroup, state, M) {
         {
           // Cat 1: Ginger curled inside the transparent acrylic dome!
           create: () => createCurledCat(PALETTES.ginger),
-          pos: [ox + cfg.domePlatX, M.yRightTop - cfg.domeDepth + 1.4, oz + cfg.domePlatZ],
+          pos: [ox + cfg.domeCenterX, M.yRightTop - cfg.domeDepth + 1.4, oz + cfg.domeCenterZ],
           rotY: 0.4
         },
         {

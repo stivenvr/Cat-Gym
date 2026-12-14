@@ -14,8 +14,8 @@ import { buildV3FamilyGroup, addV3AssembledDimensions } from './builderV3.js';
 const FAMILIES = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'];
 
 /**
- * Builds a single family group (F1..F7) either in local catalog coordinates
- * or in assembled coordinates.
+ * Builds a single family group (F1..F7) for V1 or V2 reusing the user's
+ * 7 boards (including joined T1+T2 base and T4+T5 central platform) and 6 real tubes.
  */
 function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
   const g = new THREE.Group();
@@ -23,7 +23,6 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
   const mdf = cfg.mdf;
   const edges = mats.showEdges;
   const xray = !!mats.isXray;
-  const rPost = state.tubeDiam / 2;
   const isV2 = cfg.id === 'v2';
 
   const ox = -cfg.width / 2;
@@ -31,25 +30,70 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
 
   if (famId === 'F1') {
     const y0 = cfg.legH;
+    const dLeft = D;
+    const dRight = Math.min(D, cfg.baseRightD);
+
+    // Left half: User's T1 (45.0 × 65.0 cm)
     addMesh(
       g,
-      new THREE.BoxGeometry(cfg.width, mdf, D),
+      new THREE.BoxGeometry(cfg.baseLeftW - 0.12, mdf, dLeft),
       mats.base,
-      0,
+      ox + cfg.baseLeftW / 2,
       y0 + mdf * 0.5,
-      0,
+      oz + dLeft / 2,
       {
         fam: 'F1',
-        name: 'Base Inferior Elevada (MDF 15 mm)',
-        dim: `${cfg.width}.0 × ${D}.0 × 1.5 cm`,
-        note: 'Tablero único elevado 10 cm sobre patas para barrer y trapear debajo. Anclar a la pared con escuadras traseras para total rigidez con 2–3 gatos.',
+        name: 'Base Izquierda [TU TABLA T1]',
+        dim: `45.0 × ${dLeft.toFixed(1)} × 1.5 cm (0 cortes)`,
+        note: 'Tu tabla T1 (65×45) rotada y unida lado a lado con T2 usando 3 listones de pino por debajo.',
         edges,
         xray
       },
       pickable
     );
 
-    // 4 Elevating legs
+    // Right half: User's T2 (41.4 × 64.5 cm)
+    addMesh(
+      g,
+      new THREE.BoxGeometry(cfg.baseRightW - 0.12, mdf, dRight),
+      mats.base,
+      ox + cfg.baseLeftW + cfg.baseRightW / 2,
+      y0 + mdf * 0.5,
+      oz + dRight / 2,
+      {
+        fam: 'F1',
+        name: 'Base Derecha [TU TABLA T2]',
+        dim: `41.4 × ${dRight.toFixed(1)} × 1.5 cm (0 cortes)`,
+        note: 'Tu tabla T2 (64.5×41.4) alineada atrás con T1; juntas forman una base de 86.4 × 65 cm sin comprar madera.',
+        edges,
+        xray
+      },
+      pickable
+    );
+
+    // 3 Pine joining cleats underneath the T1+T2 seam (always visible in MDF/X-Ray, subtle in Tapizado)
+    const seamX = ox + cfg.baseLeftW;
+    [10, D / 2, D - 10].forEach((cz, idx) => {
+      addMesh(
+        g,
+        new THREE.BoxGeometry(26, 2.0, 5.0),
+        mats.pine,
+        seamX,
+        y0 - 1.0,
+        oz + cz,
+        {
+          fam: 'F1',
+          name: `Listón de Unión Base #${idx + 1} (Pino)`,
+          dim: '26.0 × 5.0 × 2.0 cm',
+          note: 'Atornillado por debajo cruzando la unión entre T1 y T2 (encolar + 6 tornillos por listón).',
+          edges: mats.showEdges,
+          xray
+        },
+        pickable
+      );
+    });
+
+    // 4 Elevating legs (10 cm)
     const legOffX = cfg.width / 2 - 6;
     const legOffZ = D / 2 - 6;
     [
@@ -69,7 +113,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
           fam: 'F1',
           name: `Pata Elevadora #${idx + 1}`,
           dim: 'Alto 10.0 cm',
-          note: 'Permite limpiar debajo del gimnasio sin moverlo.',
+          note: 'Permite barrer y trapear debajo sin mover el gimnasio.',
           edges: false
         },
         pickable
@@ -90,14 +134,13 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
           fam: 'F1',
           name: `Anclaje a Pared #${idx + 1}`,
           dim: 'Escuadra L + chazo 1/4"',
-          note: 'Ancla el mueble a la pared trasera para soportar saltos simultáneos de varios gatos.',
+          note: 'Ancla la base T1+T2 a la pared trasera para total rigidez con 2–3 gatos.',
           pickable: true
         },
         pickable
       );
     });
 
-    // Axis markers in MDF / X-Ray mode
     if (mats.showHardware) {
       cfg.axesX.forEach((ax) =>
         cfg.axesZ.forEach((az) => {
@@ -119,22 +162,24 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
   if (famId === 'F2') {
     const yBase = assembledCoords ? M.yN1Bot : 12;
     const xL = ox + cfg.platLeftW / 2;
-    const zL = oz + cfg.centralDepth / 2;
+    const zL = oz + cfg.platLeftD / 2;
     const xR = ox + cfg.width - cfg.platRightW / 2;
     const zR = 0;
 
     addMesh(
       g,
-      new THREE.BoxGeometry(cfg.platLeftW, mdf, cfg.centralDepth),
+      new THREE.BoxGeometry(cfg.platLeftW, mdf, cfg.platLeftD),
       mats.plat,
       xL,
       yBase + mdf / 2,
       zL,
       {
         fam: 'F2',
-        name: 'Plataforma Izquierda (N1)',
-        dim: `${cfg.platLeftW}.0 × ${cfg.centralDepth}.0 × 1.5 cm`,
-        note: 'Sostiene el costado izquierdo de la hamaca y los dos ejes izquierdos.',
+        name: isV2 ? 'Plataforma Izquierda N1 [DE TU T6]' : 'Plataforma Izquierda N1 [DE TU T3]',
+        dim: `${cfg.platLeftW}.0 × ${cfg.platLeftD}.0 × 1.5 cm`,
+        note: isV2
+          ? 'Sale de cortar tu tabla T6 (45×35) en 22×45 cm; el sobrante (13×45) sirve para el borde trasero de la cama superior.'
+          : 'Sale de tu tabla T3 (50×45), de la cual también salen la rampa de escalera y los 4 peldaños.',
         edges,
         xray
       },
@@ -150,9 +195,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       zR,
       {
         fam: 'F2',
-        name: 'Plataforma Derecha / Balcón (N1)',
+        name: 'Plataforma Derecha / Balcón N1 [MDF NUEVO]',
         dim: `${cfg.platRightW}.0 × ${D}.0 × 1.5 cm`,
-        note: `Sobresale ${M.balconyFree} cm al frente sin techo encima, creando el balcón de arranque para la escalera.`,
+        note: `Pieza de retal MDF nuevo. Sobresale ${M.balconyFree} cm al frente para arrancar la escalera.`,
         edges,
         xray
       },
@@ -166,12 +211,12 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       mats.hammock,
       ox + cfg.platLeftW + M.hammockSpan / 2,
       yBase + mdf * 0.7,
-      zL,
+      oz + cfg.centralDepth / 2,
       {
         fam: 'F2',
-        name: isV2 ? 'Hamaca XL de Tela Reforzada' : 'Hamaca de Tela Reforzada',
-        dim: `Vano ${M.hammockSpan}.0 × 40.0 cm`,
-        note: `Tela peluche doble (${M.hammockSpan + 8} × 38 cm con dobladillo) grapada y reforzada con listoncito bajo los bordes internos de N1.`,
+        name: 'Hamaca XL de Tela Reforzada',
+        dim: `Vano ${M.hammockSpan.toFixed(1)} × 40.0 cm`,
+        note: 'Tela peluche doble (50 × 38 cm con dobladillo) grapada y reforzada bajo los bordes internos de N1.',
         edges: false,
         xray
       },
@@ -193,9 +238,11 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       0,
       {
         fam: 'F3',
-        name: 'Tabla Escalera (N1 → N2)',
+        name: isV2 ? 'Tabla Escalera [MDF NUEVO]' : 'Tabla Escalera [DE TU TABLA T3]',
         dim: `${len.toFixed(1)} × 16.0 × 1.5 cm`,
-        note: `Inclinación real: ${M.stairAngleDeg.toFixed(1)}°. Conecta el balcón frontal derecho con la plataforma central.`,
+        note: isV2
+          ? `Inclinación ${M.stairAngleDeg.toFixed(1)}°. Sale del retal de MDF nuevo.`
+          : `Inclinación ${M.stairAngleDeg.toFixed(1)}°. Cabe entera en el sobrante de tu tabla T3 (50×45 cm).`,
         edges,
         xray
       },
@@ -213,7 +260,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         zOff,
         {
           fam: 'F3',
-          name: `Peldaño Escalera #${i}`,
+          name: `Peldaño Escalera #${i} ${isV2 ? '[MDF NUEVO]' : '[DE TU T3]'}`,
           dim: '16.0 × 3.0 × 1.5 cm',
           note: 'Atornillar desde la cara inferior de la rampa.',
           edges,
@@ -250,53 +297,68 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
   if (famId === 'F4') {
     const yPos = assembledCoords ? M.yN2Bot + mdf / 2 : mdf / 2;
     const zPos = assembledCoords ? oz + cfg.centralDepth / 2 : 0;
+    const halfW = cfg.centralW / 4; // 22.5 cm each board center from X=0
 
+    // Left half: User's T4 (45.0 × 40.0 cm)
     addMesh(
       g,
-      new THREE.BoxGeometry(cfg.width, mdf, cfg.centralDepth),
+      new THREE.BoxGeometry(45.0 - 0.12, mdf, cfg.centralDepth),
       mats.plat,
-      0,
+      -halfW,
       yPos,
       zPos,
       {
         fam: 'F4',
-        name: 'Plataforma Central (N2)',
-        dim: `${cfg.width}.0 × ${cfg.centralDepth}.0 × 1.5 cm`,
-        note: isV2
-          ? 'Alineada atrás. Sostiene la cueva a la izquierda y los 3 postes triangulares del domo acrílico, manteniendo libre la llegada de la escalera.'
-          : 'Alineada atrás. Recibe los 4 postes medios, la cueva a la izquierda y el poste derecho retrasado.',
+        name: 'Plataforma Central Izq. [TU TABLA T4]',
+        dim: '45.0 × 40.0 × 1.5 cm (0 cortes)',
+        note: 'Tu primera tabla de 45×40 cm intacta, unida a T5 con 2 listones de pino por debajo. Sostiene 100% de la cueva.',
         edges,
         xray
       },
       pickable
     );
 
-    if (mats.showHardware) {
-      const baseZ = assembledCoords ? oz : -cfg.centralDepth / 2;
-      if (isV2) {
-        cfg.domePosts.forEach((dp) => {
-          addMesh(
-            g,
-            new THREE.CylinderGeometry(1.1, 1.1, mdf + 1.2, 12),
-            mats.metal,
-            ox + dp.x,
-            yPos,
-            baseZ + dp.z,
-            { fam: 'F4', pickable: false }
-          );
-        });
-      } else {
-        addMesh(
-          g,
-          new THREE.CylinderGeometry(1.1, 1.1, mdf + 1.2, 12),
-          mats.metal,
-          ox + cfg.bedRightX,
-          yPos,
-          baseZ + cfg.bedRightZ,
-          { fam: 'F4', pickable: false }
-        );
-      }
-    }
+    // Right half: User's T5 (45.0 × 40.0 cm)
+    addMesh(
+      g,
+      new THREE.BoxGeometry(45.0 - 0.12, mdf, cfg.centralDepth),
+      mats.plat,
+      halfW,
+      yPos,
+      zPos,
+      {
+        fam: 'F4',
+        name: 'Plataforma Central Der. [TU TABLA T5]',
+        dim: '45.0 × 40.0 × 1.5 cm (0 cortes)',
+        note: isV2
+          ? 'Tu segunda tabla de 45×40 cm intacta. Sostiene los 3 postes gruesos del domo acrílico y recibe la escalera.'
+          : 'Tu segunda tabla de 45×40 cm intacta. Sostiene el poste derecho y recibe la escalera.',
+        edges,
+        xray
+      },
+      pickable
+    );
+
+    // 2 Pine joining cleats underneath center seam (X = 0)
+    [-10, 10].forEach((dz, idx) => {
+      addMesh(
+        g,
+        new THREE.BoxGeometry(24, 2.0, 5.0),
+        mats.pine,
+        0,
+        yPos - mdf / 2 - 1.0,
+        zPos + dz,
+        {
+          fam: 'F4',
+          name: `Listón de Unión N2 #${idx + 1} (Pino)`,
+          dim: '24.0 × 5.0 × 2.0 cm',
+          note: 'Une T4 y T5 por debajo formando una plataforma rígida de 90 × 40 cm sin cortes.',
+          edges: mats.showEdges,
+          xray
+        },
+        pickable
+      );
+    });
   }
 
   if (famId === 'F5') {
@@ -305,7 +367,6 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     const ch = cfg.caveH;
     const caveG = new THREE.Group();
 
-    // Left wall
     addMesh(
       caveG,
       new THREE.BoxGeometry(mdf, ch, cd),
@@ -315,16 +376,15 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       0,
       {
         fam: 'F5',
-        name: 'Pared Lateral Izq. Cueva',
+        name: 'Pared Lateral Izq. Cueva [MDF NUEVO]',
         dim: `${cd}.0 × ${ch}.0 × 1.5 cm`,
-        note: 'Cubre la profundidad completa de la cueva.',
+        note: 'Sale del retal de MDF nuevo.',
         edges,
         xray
       },
       pickable
     );
 
-    // Right wall (V2 has circular porthole window)
     if (isV2) {
       const portholeGeo = createPortholeWallGeometry(cd, ch, mdf, 7, 1);
       const rightWall = addMesh(
@@ -336,9 +396,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         0,
         {
           fam: 'F5',
-          name: 'Pared Lateral Der. (Ventana Ø 14 cm)',
+          name: 'Pared Lateral Der. (Ventana Ø 14) [MDF NUEVO]',
           dim: `${cd}.0 × ${ch}.0 × 1.5 cm`,
-          note: 'Ojo de buey circular de Ø 14 cm que da luz, ventilación y vista hacia el domo acrílico y la escalera.',
+          note: 'Ojo de buey circular de Ø 14 cm hacia el domo acrílico.',
           edges,
           xray
         },
@@ -355,9 +415,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         0,
         {
           fam: 'F5',
-          name: 'Pared Lateral Der. Cueva',
+          name: 'Pared Lateral Der. Cueva [MDF NUEVO]',
           dim: `${cd}.0 × ${ch}.0 × 1.5 cm`,
-          note: 'Cubre la profundidad completa de la cueva.',
+          note: 'Sale del retal de MDF nuevo.',
           edges,
           xray
         },
@@ -365,7 +425,6 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       );
     }
 
-    // Back wall
     addMesh(
       caveG,
       new THREE.BoxGeometry(cw - 2 * mdf, ch, mdf),
@@ -375,7 +434,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       -cd / 2 + mdf / 2,
       {
         fam: 'F5',
-        name: 'Pared Trasera Cueva',
+        name: 'Pared Trasera Cueva [MDF NUEVO]',
         dim: `${(cw - 2 * mdf).toFixed(1)} × ${ch}.0 × 1.5 cm`,
         note: 'Encaja entre las dos paredes laterales.',
         edges,
@@ -384,7 +443,6 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       pickable
     );
 
-    // Front arch wall
     const archGeo = createArchWallGeometry(cw - 2 * mdf, ch, mdf, 18, 20);
     addMesh(
       caveG,
@@ -395,16 +453,15 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       cd / 2 - mdf / 2,
       {
         fam: 'F5',
-        name: 'Pared Frontal Cueva (Arco)',
+        name: 'Pared Frontal Cueva (Arco) [MDF NUEVO]',
         dim: `${(cw - 2 * mdf).toFixed(1)} × ${ch}.0 cm (arco 18×20)`,
-        note: 'Calar arco simple centrado de 18 cm de ancho por 20 cm de alto.',
+        note: 'Calar arco centrado de 18 × 20 cm.',
         edges,
         xray
       },
       pickable
     );
 
-    // Roof
     addMesh(
       caveG,
       new THREE.BoxGeometry(cw, mdf, cd),
@@ -414,16 +471,15 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       0,
       {
         fam: 'F5',
-        name: 'Techo de Cueva',
+        name: 'Techo de Cueva [MDF NUEVO]',
         dim: `${cw}.0 × ${cd}.0 × 1.5 cm`,
-        note: 'Soporta el poste superior izquierdo en su centro exacto y sirve de escalón intermedio.',
+        note: 'Soporta el poste superior izquierdo en su centro exacto.',
         edges,
         xray
       },
       pickable
     );
 
-    // 4 Pine Corner Reinforcements
     if (mats.showHardware) {
       const px = cw / 2 - mdf - 1;
       const pz = cd / 2 - mdf - 1;
@@ -444,7 +500,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
             fam: 'F5',
             name: `Refuerzo Pino Interno #${idx + 1}`,
             dim: `2.0 × 2.0 × ${ch}.0 cm`,
-            note: 'Encolar y atornillar en las 4 esquinas internas para rigidizar el techo.',
+            note: 'Encolar y atornillar en las 4 esquinas internas.',
             edges: false
           },
           pickable
@@ -461,10 +517,11 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
   if (famId === 'F6') {
     const bh = cfg.bedBorderH;
 
-    // --- Top Left Bed ("U" border, present in both V1 and V2) ---
+    // --- Top Left Bed ("U" border, uses User's T7 intact: 41.2 × 36.7 cm) ---
     const bedL = new THREE.Group();
     const bW = cfg.bedLeftW;
     const bD = cfg.bedLeftD;
+
     addMesh(
       bedL,
       new THREE.BoxGeometry(bW, mdf, bD),
@@ -474,9 +531,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       0,
       {
         fam: 'F6',
-        name: isV2 ? 'Base Cama Mirador XL ("U")' : 'Base Cama Izquierda ("U")',
-        dim: `${bW}.0 × ${bD}.0 × 1.5 cm`,
-        note: 'Fijar al poste superior izquierdo con 3 tornillos en triángulo para evitar giro.',
+        name: 'Base Cama Mirador ("U") [TU TABLA T7]',
+        dim: `${bW} × ${bD} × 1.5 cm (0 cortes)`,
+        note: 'Usa tu tabla T7 (41.2×36.7 cm) entera sin cortar. Fijar al poste superior con 3 tornillos en triángulo.',
         edges,
         xray
       },
@@ -494,7 +551,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         fam: 'F6',
         name: 'Espuma Acolchada Cama Mirador',
         dim: `${(bW - 3.2).toFixed(1)} × ${(bD - 1.8).toFixed(1)} × 2.0 cm`,
-        note: 'Espuma de densidad media (2 cm) bajo el tapizado de peluche.',
+        note: 'Espuma de 2 cm bajo el tapizado.',
         edges: false
       },
       pickable
@@ -509,9 +566,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       0,
       {
         fam: 'F6',
-        name: 'Borde Lateral Izq. Cama Mirador',
-        dim: `${bD}.0 × ${bh}.0 × 1.5 cm`,
-        note: 'Atornillar desde abajo de la base.',
+        name: 'Borde Lateral Izq. [MDF NUEVO]',
+        dim: `${bD} × ${bh}.0 × 1.5 cm`,
+        note: 'Atornillar desde abajo de T7.',
         edges,
         xray
       },
@@ -527,9 +584,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       0,
       {
         fam: 'F6',
-        name: 'Borde Lateral Der. Cama Mirador',
-        dim: `${bD}.0 × ${bh}.0 × 1.5 cm`,
-        note: 'Atornillar desde abajo de la base.',
+        name: 'Borde Lateral Der. [MDF NUEVO]',
+        dim: `${bD} × ${bh}.0 × 1.5 cm`,
+        note: 'Atornillar desde abajo de T7.',
         edges,
         xray
       },
@@ -545,9 +602,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       -bD / 2 + mdf / 2,
       {
         fam: 'F6',
-        name: 'Borde Trasero Cama Mirador',
+        name: isV2 ? 'Borde Trasero [RETAZO DE TU T6]' : 'Borde Trasero [MDF NUEVO]',
         dim: `${(bW - 2 * mdf).toFixed(1)} × ${bh}.0 × 1.5 cm`,
-        note: 'Encaja exacto entre los dos listones laterales.',
+        note: isV2 ? 'Sale de la tira sobrante (13×45) de tu tabla T6.' : 'Encaja entre los dos laterales.',
         edges,
         xray
       },
@@ -565,11 +622,21 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     }
 
     if (isV2) {
-      // --- V2: Acrylic Dome Platform + Transparent Round Capsule ---
+      // --- V2: Acrylic Dome in User's T3 intact (50.0 × 45.0 cm) ---
       const domeMod = new THREE.Group();
       const holeR = cfg.domeInnerDiam / 2;
+      const holeOffX = cfg.domeCenterX - cfg.domePlatX; // +1.3 cm
+      const holeOffZ = cfg.domeCenterZ - cfg.domePlatZ; // 0.0 cm
 
-      const boardGeo = createBoardWithCircularCutout(cfg.domePlatW, cfg.domePlatD, mdf, holeR, 5.5);
+      const boardGeo = createBoardWithCircularCutout(
+        cfg.domePlatW,
+        cfg.domePlatD,
+        mdf,
+        holeR,
+        5.5,
+        holeOffX,
+        holeOffZ
+      );
       addMesh(
         domeMod,
         boardGeo,
@@ -579,9 +646,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         0,
         {
           fam: 'F6',
-          name: 'Tablero Soporte Domo Acrílico',
-          dim: `${cfg.domePlatW}.0 × ${cfg.domePlatD}.0 × 1.5 cm (calado Ø ${cfg.domeInnerDiam} cm)`,
-          note: 'Tablero MDF 15 mm con esquinas redondeadas y calado circular para empotrar la cápsula acrílica. Apoyado en 3 postes en triángulo.',
+          name: 'Tablero Soporte Domo [TU TABLA T3]',
+          dim: '50.0 × 45.0 × 1.5 cm (calado Ø 32 cm)',
+          note: 'Usa tu tabla T3 (50×45 cm) sin cortes rectos; solo el calado circular Ø 32 cm. Apoya sobre 3 postes gruesos Ø 9.0 en T5.',
           edges,
           xray
         },
@@ -592,7 +659,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         fam: 'F6',
         name: 'Cama Domo de Acrílico Transparente',
         dim: `Ø ${cfg.domeInnerDiam} cm int · Ø ${cfg.domeFlangeDiam} cm pestaña · Prof. ${cfg.domeDepth} cm`,
-        note: 'Semiesfera de acrílico cristalino con pestaña superior atornillada al tablero MDF con 6 tornillos metálicos. Permite ver al gato desde abajo y los lados.'
+        note: 'Semiesfera acrílica transparente con pestaña atornillada con 6 tornillos metálicos sobre tu tabla T3.'
       };
       const acrylicDome = createAcrylicDomeGroup(
         cfg.domeInnerDiam,
@@ -602,7 +669,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         domeMeta,
         pickable
       );
-      acrylicDome.position.y = mdf;
+      acrylicDome.position.set(holeOffX, mdf, holeOffZ);
       domeMod.add(acrylicDome);
 
       if (assembledCoords) {
@@ -610,11 +677,11 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         domeMod.position.set(ox + cfg.domePlatX, M.yRightBot, oz + cfg.domePlatZ);
       } else {
         bedL.position.set(-29, 0, 0);
-        domeMod.position.set(22, cfg.domeDepth + 1, 0);
+        domeMod.position.set(24, cfg.domeDepth + 1, 0);
       }
       g.add(bedL, domeMod);
     } else {
-      // --- V1: Right Bed ("L" border) ---
+      // --- V1: Right Bed ("L" border, uses User's T6 trimmed once to 35×35 cm) ---
       const bedR = new THREE.Group();
       const rW = cfg.bedRightW;
       const rD = cfg.bedRightD;
@@ -628,9 +695,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         0,
         {
           fam: 'F6',
-          name: 'Base Cama Derecha ("L")',
-          dim: `${rW}.0 × ${rD}.0 × 1.5 cm`,
-          note: 'Borde en "L" deja frente y costado izquierdo abiertos para cruzar hacia la cama más alta.',
+          name: 'Base Cama Derecha ("L") [DE TU TABLA T6]',
+          dim: `${rW}.0 × ${rD}.0 × 1.5 cm (1 corte a T6 45×35)`,
+          note: 'Despuntas 10 cm a tu tabla T6 (45×35) para dejarla de 35×35 cm; ese sobrante (10×35) sirve para el borde trasero.',
           edges,
           xray
         },
@@ -663,7 +730,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         0,
         {
           fam: 'F6',
-          name: 'Borde Lateral Der. (Cama "L")',
+          name: 'Borde Lateral Der. (Cama "L") [MDF NUEVO]',
           dim: `${rD}.0 × ${bh}.0 × 1.5 cm`,
           note: 'Atornillado desde abajo de la base.',
           edges,
@@ -681,9 +748,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         -rD / 2 + mdf / 2,
         {
           fam: 'F6',
-          name: 'Borde Trasero (Cama "L")',
+          name: 'Borde Trasero (Cama "L") [RETAZO DE TU T6]',
           dim: `${(rW - mdf).toFixed(1)} × ${bh}.0 × 1.5 cm`,
-          note: 'Costado izquierdo abierto para paso fluido.',
+          note: 'Sale del retazo de 10×35 cm al cortar tu tabla T6.',
           edges,
           xray
         },
@@ -704,15 +771,16 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         bedL.position.set(ox + cfg.caveX, M.yBedLBot, oz + cfg.caveZ);
         bedR.position.set(ox + cfg.bedRightX, M.yRightBot, oz + cfg.bedRightZ);
       } else {
-        bedL.position.set(-22, 0, 0);
-        bedR.position.set(22, 0, 0);
+        bedL.position.set(-24, 0, 0);
+        bedR.position.set(24, 0, 0);
       }
       g.add(bedL, bedR);
     }
   }
 
   if (famId === 'F7') {
-    const makePost = (h, x, yBot, z, label, note, hasDoubleStudBottom = false) => {
+    const makePost = (h, diam, intDiam, x, yBot, z, label, note, hasDoubleStudBottom = false) => {
+      const rPost = diam / 2;
       const pG = new THREE.Group();
       addMesh(
         pG,
@@ -724,7 +792,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         {
           fam: 'F7',
           name: label,
-          dim: `Ø ${state.tubeDiam.toFixed(1)} × ${h}.0 cm`,
+          dim: `Ø ${diam.toFixed(1)} ext / ${intDiam.toFixed(1)} int × ${h}.0 cm`,
           note,
           edges,
           xray
@@ -733,7 +801,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       );
 
       if (mats.showHardware) {
-        const rPlug = Math.max(1.5, rPost - 1.0);
+        const rPlug = intDiam / 2;
         addMesh(pG, new THREE.CylinderGeometry(rPlug, rPlug, 3.6, 18), mats.plug, 0, 1.9, 0, {
           fam: 'F7',
           pickable: false
@@ -755,70 +823,94 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     };
 
     if (assembledCoords) {
-      // 4 Low + 4 Mid aligned posts
       cfg.axesX.forEach((ax, ix) => {
         cfg.axesZ.forEach((az, iz) => {
           const id = ix * 2 + iz + 1;
-          makePost(cfg.lowPostH, ox + ax, M.yBaseTop, oz + az, `Poste Bajo #${id}`, 'Conecta Base (F1) con Nivel 1 (F2).', false);
+          makePost(
+            cfg.lowPostH,
+            cfg.diamLow,
+            7.2,
+            ox + ax,
+            M.yBaseTop,
+            oz + az,
+            `Poste Bajo #${id} [Tubo 150.5 cm]`,
+            'Sale de tu tubo grueso Ø 9.0 cm (pared 9 mm).',
+            false
+          );
           makePost(
             state.midPostH,
+            cfg.diamMid,
+            7.0,
             ox + ax,
             M.yN1Top,
             oz + az,
-            `Poste Medio #${id}`,
-            'Alineado exactamente sobre el poste bajo con espárrago doble rosca 5/16".',
+            `Poste Medio #${id} [Tubos 99.5 cm]`,
+            'Sale de tus tubos Ø 8.3 cm (pared 6.5 mm). Alineado con espárrago doble rosca.',
             true
           );
         });
       });
 
-      // Top Left Post above Cave
       makePost(
         cfg.topPostH,
+        cfg.diamTop,
+        7.5,
         ox + cfg.caveX,
         M.yCaveTop,
         oz + cfg.caveZ,
-        'Poste Alto Izquierdo',
-        'Apoya sobre el centro del techo reforzado de la cueva.'
+        'Poste Alto Izq. [Tubo 148.0 cm]',
+        'Sale de tu tubo Ø 8.5 cm. Sostiene la cama T7 sobre la cueva.'
       );
 
       if (isV2) {
-        // 3 Triangular Dome Support Posts
         cfg.domePosts.forEach((dp) => {
           makePost(
             cfg.domePostH,
+            cfg.diamDome,
+            7.2,
             ox + dp.x,
             M.yN2Top,
             oz + dp.z,
-            dp.label,
-            'Uno de los 3 postes en triángulo que soportan la plataforma del domo acrílico sin balanceo.'
+            `${dp.label} [Tubo 152.0 cm]`,
+            'Sale de tu 2do tubo grueso Ø 9.0 cm (pared 9 mm): soporte triangular rígido para tu tabla T3 con domo.'
           );
         });
       } else {
-        // Single Right High Post in V1
         makePost(
           cfg.topPostH,
+          cfg.diamTop,
+          7.5,
           ox + cfg.bedRightX,
           M.yN2Top,
           oz + cfg.bedRightZ,
-          'Poste Alto Derecho',
-          'Retrasado a Z = 17 cm para despejar la llegada desde la escalera.'
+          'Poste Alto Der. [Tubo 148.0 cm]',
+          'Sale de tu tubo Ø 8.5 cm. Sostiene la cama derecha T6.'
         );
       }
     } else {
-      // Clean catalog layout grouped by height
-      const sp = Math.max(12.5, state.tubeDiam + 4.5);
+      const sp = 13.5;
       for (let i = 0; i < 4; i++) {
-        makePost(cfg.lowPostH, -sp * 1.5 + i * sp * 0.72, 0, 16, `Poste Bajo #${i + 1}`, `4 unidades de ${cfg.lowPostH} cm (Base → N1).`);
+        makePost(
+          cfg.lowPostH,
+          cfg.diamLow,
+          7.2,
+          -sp * 1.5 + i * sp * 0.78,
+          0,
+          16,
+          `Poste Bajo #${i + 1} (Ø 9.0)`,
+          '4 × 30 cm del tubo 150.5 cm.'
+        );
       }
       for (let i = 0; i < 4; i++) {
         makePost(
           state.midPostH,
-          -sp * 1.5 + i * sp * 0.72,
+          cfg.diamMid,
+          7.0,
+          -sp * 1.5 + i * sp * 0.78,
           0,
           0,
-          `Poste Medio #${i + 1}`,
-          `4 unidades de ${state.midPostH} cm (N1 → N2).`,
+          `Poste Medio #${i + 1} (Ø 8.3)`,
+          `4 × ${state.midPostH} cm de 2 tubos de 99.5 cm.`,
           true
         );
       }
@@ -826,17 +918,19 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         for (let i = 0; i < 3; i++) {
           makePost(
             cfg.domePostH,
-            -sp * 1.1 + i * sp * 0.72,
+            cfg.diamDome,
+            7.2,
+            -sp * 1.15 + i * sp * 0.78,
             0,
             -16,
-            `Poste Domo #${i + 1}`,
-            `3 unidades de ${cfg.domePostH} cm (soporte triangular del domo acrílico).`
+            `Poste Domo #${i + 1} (Ø 9.0)`,
+            '3 × 36 cm del tubo 152.0 cm.'
           );
         }
-        makePost(cfg.topPostH, sp * 1.25, 0, -16, 'Poste Alto Cama', `1 unidad de ${cfg.topPostH} cm (sobre la cueva).`);
+        makePost(cfg.topPostH, cfg.diamTop, 7.5, sp * 1.35, 0, -16, 'Poste Alto (Ø 8.5)', '1 × 38 cm del tubo 148.0 cm.');
       } else {
-        makePost(cfg.topPostH, -sp * 0.6, 0, -16, 'Poste Alto Izquierdo', `2 unidades de ${cfg.topPostH} cm (Camas superiores).`);
-        makePost(cfg.topPostH, sp * 0.6, 0, -16, 'Poste Alto Derecho', `2 unidades de ${cfg.topPostH} cm (Camas superiores).`);
+        makePost(cfg.topPostH, cfg.diamTop, 7.5, -sp * 0.6, 0, -16, 'Poste Alto Izq. (Ø 8.5)', '2 × 40 cm del tubo 148.0 cm.');
+        makePost(cfg.topPostH, cfg.diamTop, 7.5, sp * 0.6, 0, -16, 'Poste Alto Der. (Ø 8.5)', '2 × 40 cm del tubo 148.0 cm.');
       }
     }
   }
@@ -870,13 +964,13 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
           F7: { w: 72, d: 56 }
         }
       : {
-          F1: { w: cfg.width + 8, d: D + 14 },
-          F2: { w: cfg.width + 8, d: D + 14 },
-          F3: { w: 38, d: 52 },
-          F4: { w: cfg.width + 8, d: 50 },
+          F1: { w: cfg.width + 10, d: D + 14 },
+          F2: { w: cfg.width + 10, d: D + 14 },
+          F3: { w: 38, d: 54 },
+          F4: { w: cfg.centralW + 8, d: 50 },
           F5: { w: 46, d: 46 },
-          F6: { w: isV2 ? 104 : 88, d: 52 },
-          F7: { w: isV2 ? 66 : 58, d: 56 }
+          F6: { w: isV2 ? 108 : 96, d: 54 },
+          F7: { w: isV2 ? 72 : 62, d: 56 }
         };
     const gap = 22;
     const totalSpan = FAMILIES.reduce((acc, f) => acc + footprints[f].w, 0) + gap * (FAMILIES.length - 1);
@@ -893,7 +987,6 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
       fg.position.set(cx, 0, 0);
       rootGroup.add(fg);
 
-      // Pedestal floor mat
       const isSelected = state.selectedFam === fid;
       const selPadColor = isV3 ? 0x059669 : isV2 ? 0x7c3aed : 0x0284c7;
       const selBorderColor = isV3 ? 0x34d399 : isV2 ? 0xa78bfa : 0x38bdf8;
@@ -948,39 +1041,38 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
         } else {
           const hw = cfg.width / 2;
           if (fid === 'F1') {
-            addDimensionLine(dimsGroup, [cx - hw, 1, zFront], [cx + hw, 1, zFront], `${cfg.width} cm`);
+            addDimensionLine(dimsGroup, [cx - hw, 1, zFront], [cx + hw, 1, zFront], 'T1 (45) + T2 (41.4) = 86.4 cm');
             addDimensionLine(dimsGroup, [cx + hw + 5, 1, -D / 2], [cx + hw + 5, 1, D / 2], `${D} cm`, 0xf59e0b);
-            addDimensionLine(dimsGroup, [cx - hw - 5, 0, 0], [cx - hw - 5, cfg.legH + 1.5, 0], 'Patas 10 + 1.5 cm', 0x10b981);
           } else if (fid === 'F2') {
             const hs = M.hammockSpan / 2;
-            addDimensionLine(dimsGroup, [cx - hs, 15, zFront], [cx + hs, 15, zFront], `Vano ${M.hammockSpan} cm`, 0x10b981);
+            addDimensionLine(dimsGroup, [cx - hs, 15, zFront], [cx + hs, 15, zFront], `Hamaca ${M.hammockSpan.toFixed(1)} cm`, 0x10b981);
             addDimensionLine(dimsGroup, [cx + hw + 5, 13, -D / 2], [cx + hw + 5, 13, D / 2], `Balcón ${D} cm`, 0xf59e0b);
           } else if (fid === 'F3') {
             addDimensionLine(dimsGroup, [cx + 13, 1, -M.stairRun / 2], [cx + 13, M.stairRise + 1, -M.stairRun / 2], `Sube ${M.stairRise.toFixed(1)} cm`, 0x10b981);
             addDimensionLine(dimsGroup, [cx - 13, 1, -M.stairRun / 2], [cx - 13, 1, M.stairRun / 2], `${M.stairAngleDeg.toFixed(0)}° · L=${M.stairLen.toFixed(1)} cm`, 0xf59e0b);
           } else if (fid === 'F4') {
-            addDimensionLine(dimsGroup, [cx - hw, 1, 25], [cx + hw, 1, 25], `${cfg.width} cm`);
-            addDimensionLine(dimsGroup, [cx + hw + 5, 1, -20], [cx + hw + 5, 1, 20], '40 cm', 0xf59e0b);
+            addDimensionLine(dimsGroup, [cx - 45, 1, 25], [cx + 45, 1, 25], 'T4 (45) + T5 (45) = 90 cm');
+            addDimensionLine(dimsGroup, [cx + 50, 1, -20], [cx + 50, 1, 20], '40 cm', 0xf59e0b);
           } else if (fid === 'F5') {
             addDimensionLine(dimsGroup, [cx - cfg.caveW / 2, 1, 22], [cx + cfg.caveW / 2, 1, 22], `${cfg.caveW} cm`);
             addDimensionLine(dimsGroup, [cx + cfg.caveW / 2 + 5, 0, 16], [cx + cfg.caveW / 2 + 5, 31.5, 16], '31.5 cm', 0x10b981);
             addDimensionLine(dimsGroup, [cx - 9, 10, 21], [cx + 9, 10, 21], isV2 ? 'Arco + Ventana Ø14' : 'Arco 18×20', 0xf59e0b);
           } else if (fid === 'F6') {
             if (isV2) {
-              addDimensionLine(dimsGroup, [cx - 48, 1, 23], [cx - 10, 1, 23], `Mirador ${cfg.bedLeftW}×${cfg.bedLeftD}`);
-              addDimensionLine(dimsGroup, [cx - 4, 18, 23], [cx + 48, 18, 23], `Domo Ø ${cfg.domeInnerDiam} cm`, 0xa78bfa);
+              addDimensionLine(dimsGroup, [cx - 50, 1, 25], [cx - 8, 1, 25], 'T7: 41.2×36.7');
+              addDimensionLine(dimsGroup, [cx - 1, 18, 25], [cx + 49, 18, 25], 'T3 (50×45) + Domo Ø32', 0xa78bfa);
             } else {
-              addDimensionLine(dimsGroup, [cx - 40, 1, 22], [cx - 4, 1, 22], `Izq ${cfg.bedLeftW}×${cfg.bedLeftD} ("U")`);
-              addDimensionLine(dimsGroup, [cx + 5, 1, 22], [cx + 39, 1, 22], `Der ${cfg.bedRightW}×${cfg.bedRightD} ("L")`, 0xf59e0b);
+              addDimensionLine(dimsGroup, [cx - 45, 1, 22], [cx - 3, 1, 22], 'T7: 41.2×36.7 ("U")');
+              addDimensionLine(dimsGroup, [cx + 6, 1, 22], [cx + 42, 1, 22], 'T6: 35×35 ("L")', 0xf59e0b);
             }
           } else if (fid === 'F7') {
-            addDimensionLine(dimsGroup, [cx + 28, 0, 16], [cx + 28, cfg.lowPostH, 16], `×4: ${cfg.lowPostH} cm`);
-            addDimensionLine(dimsGroup, [cx + 28, 0, 0], [cx + 28, state.midPostH, 0], `×4: ${state.midPostH} cm`, 0xf59e0b);
+            addDimensionLine(dimsGroup, [cx + 30, 0, 16], [cx + 30, cfg.lowPostH, 16], 'Ø9.0 ×4: 30 cm');
+            addDimensionLine(dimsGroup, [cx + 30, 0, 0], [cx + 30, state.midPostH, 0], `Ø8.3 ×4: ${state.midPostH} cm`, 0xf59e0b);
             addDimensionLine(
               dimsGroup,
-              [cx + 28, 0, -16],
-              [cx + 28, cfg.topPostH, -16],
-              isV2 ? `×3: ${cfg.domePostH} + ×1: ${cfg.topPostH}` : `×2: ${cfg.topPostH} cm`,
+              [cx + 30, 0, -16],
+              [cx + 30, cfg.topPostH, -16],
+              isV2 ? 'Ø9.0 ×3 (36) + Ø8.5 ×1 (38)' : 'Ø8.5 ×2: 40 cm',
               0x10b981
             );
           }
@@ -996,7 +1088,6 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
       rootGroup.add(fg);
     });
 
-    // Vertical red alignment axes in X-Ray mode
     if (mats.isXray) {
       const ox = isV3 ? cfg.originX : -cfg.width / 2;
       const oz = isV3 ? cfg.originZ : -D / 2;
@@ -1013,15 +1104,14 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
       );
     }
 
-    // Overall 3D Dimensions
     if (state.showDims) {
       if (isV3) {
         addV3AssembledDimensions(dimsGroup, M);
       } else {
         const hw = cfg.width / 2;
         const zF = D / 2 + 8;
-        const xR = hw + 12;
-        addDimensionLine(dimsGroup, [-hw, 1, zF], [hw, 1, zF], `Ancho ${cfg.width} cm`);
+        const xR = hw + 13;
+        addDimensionLine(dimsGroup, [-hw, 1, zF], [hw, 1, zF], 'Base T1+T2: 86.4 cm');
         addDimensionLine(dimsGroup, [xR, 1, -D / 2], [xR, 1, D / 2], `Fondo ${D} cm`, 0xf59e0b);
         addDimensionLine(dimsGroup, [xR, 0, -D / 2 - 6], [xR, M.totalH, -D / 2 - 6], `H = ${M.totalH.toFixed(0)} cm`, 0x10b981);
         addDimensionLine(dimsGroup, [-hw - 10, 0, -D / 2], [-hw - 10, M.yN1Top, -D / 2], `N1 ${M.yN1Top.toFixed(0)} cm`);
@@ -1029,9 +1119,9 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
         if (isV2) {
           addDimensionLine(
             dimsGroup,
-            [xR, M.yN2Top, oz + cfg.domePlatZ],
-            [xR, M.yRightTop, oz + cfg.domePlatZ],
-            `Domo ${M.yRightTop.toFixed(0)} cm`,
+            [xR, M.yN2Top, -D / 2 + cfg.domePlatZ],
+            [xR, M.yRightTop, -D / 2 + cfg.domePlatZ],
+            `Domo T3: ${M.yRightTop.toFixed(0)} cm`,
             0xa78bfa
           );
         }

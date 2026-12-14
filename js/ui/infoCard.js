@@ -20,12 +20,10 @@ export function updateBrandAndBOM(M) {
   });
 
   // Live BOM stats
-  document.getElementById('bom-mdf').textContent = `${M.totalMdfM2.toFixed(2)} m²`;
+  document.getElementById('bom-mdf').textContent = isV3 ? '0.00 m²' : `${M.newMdfM2.toFixed(2)} m²`;
   document.getElementById('bom-mdf-sub').textContent = isV3
-    ? '7 tablas tuyas (0 cortes)'
-    : M.totalMdfM2 <= 2.23
-      ? 'Cabe en ½ tablero'
-      : '1 tablero MDF 15 mm';
+    ? '100% tus 7 tablas (0 cortes)'
+    : `Reusas 7 tablas (${M.reusedMdfM2.toFixed(2)} m²)`;
   document.getElementById('bom-rope').textContent = `${Math.ceil(M.ropeMeters)} m`;
 
   if (isV3) {

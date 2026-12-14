@@ -21,7 +21,7 @@ const state = {
   catCount: 3,            // 0 | 1 | 2 | 3
   measureMode: false,
   // Parametric sliders (cm)
-  balconyDepth: 60,       // 60..68
+  balconyDepth: 65,       // 60..68 (65 matches user's T1/T2!)
   tubeDiam: 8.5,          // 7.0..10.5
   midPostH: 35            // 32..42
 };
