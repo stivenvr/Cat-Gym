@@ -7,8 +7,10 @@ import {
   createAcrylicDomeGroup,
   createHammockGeometry,
   createLabelSprite,
+  addOriginTag,
   addDimensionLine
 } from './primitives.js';
+import { resolveMat } from './materials.js';
 import { buildV3FamilyGroup, addV3AssembledDimensions } from './builderV3.js';
 
 const FAMILIES = ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7'];
@@ -37,7 +39,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.baseLeftW - 0.12, mdf, dLeft),
-      mats.base,
+      resolveMat(mats, mats.base, 'reused'),
       ox + cfg.baseLeftW / 2,
       y0 + mdf * 0.5,
       oz + dLeft / 2,
@@ -56,7 +58,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.baseRightW - 0.12, mdf, dRight),
-      mats.base,
+      resolveMat(mats, mats.base, 'reused'),
       ox + cfg.baseLeftW + cfg.baseRightW / 2,
       y0 + mdf * 0.5,
       oz + dRight / 2,
@@ -70,6 +72,11 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       },
       pickable
     );
+
+    if (mats.isOrigin) {
+      addOriginTag(g, ox + cfg.baseLeftW / 2, y0 + mdf + 3.2, oz + dLeft - 10, 'T1', 'reused');
+      addOriginTag(g, ox + cfg.baseLeftW + cfg.baseRightW / 2, y0 + mdf + 3.2, oz + dRight - 10, 'T2', 'reused');
+    }
 
     // 3 Pine joining cleats underneath the T1+T2 seam (always visible in MDF/X-Ray, subtle in Tapizado)
     const seamX = ox + cfg.baseLeftW;
@@ -169,7 +176,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.platLeftW, mdf, cfg.platLeftD),
-      mats.plat,
+      resolveMat(mats, mats.plat, 'reused'),
       xL,
       yBase + mdf / 2,
       zL,
@@ -189,7 +196,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.platRightW, mdf, D),
-      mats.plat,
+      resolveMat(mats, mats.plat, 'new_mdf'),
       xR,
       yBase + mdf / 2,
       zR,
@@ -203,6 +210,11 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       },
       pickable
     );
+
+    if (mats.isOrigin) {
+      addOriginTag(g, xL, yBase + mdf + 3.2, zL + 10, isV2 ? 'de T6' : 'de T3', 'reused');
+      addOriginTag(g, xR, yBase + mdf + 3.2, oz + D - 8, 'NUEVO', 'new_mdf');
+    }
 
     const hamGeo = createHammockGeometry(M.hammockSpan, 36, 9.5);
     addMesh(
@@ -229,10 +241,11 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     const ang = Math.atan2(M.stairRise, M.stairRun);
     const stairGroup = new THREE.Group();
 
+    const stairOrigin = isV2 ? 'new_mdf' : 'reused';
     addMesh(
       stairGroup,
       new THREE.BoxGeometry(16, mdf, len),
-      mats.stairs,
+      resolveMat(mats, mats.stairs, stairOrigin),
       0,
       0,
       0,
@@ -254,7 +267,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       addMesh(
         stairGroup,
         new THREE.BoxGeometry(15.6, mdf, 3.0),
-        mats.rung,
+        resolveMat(mats, mats.rung, stairOrigin),
         0,
         mdf,
         zOff,
@@ -268,6 +281,10 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         },
         pickable
       );
+    }
+
+    if (mats.isOrigin) {
+      addOriginTag(stairGroup, 0, 5.5, 0, isV2 ? 'NUEVO' : 'de T3', stairOrigin, 0.66);
     }
 
     if (mats.showHardware) {
@@ -303,7 +320,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(45.0 - 0.12, mdf, cfg.centralDepth),
-      mats.plat,
+      resolveMat(mats, mats.plat, 'reused'),
       -halfW,
       yPos,
       zPos,
@@ -322,7 +339,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(45.0 - 0.12, mdf, cfg.centralDepth),
-      mats.plat,
+      resolveMat(mats, mats.plat, 'reused'),
       halfW,
       yPos,
       zPos,
@@ -338,6 +355,11 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       },
       pickable
     );
+
+    if (mats.isOrigin) {
+      addOriginTag(g, -halfW - 14, yPos + 3.2, zPos + 16, 'T4', 'reused');
+      addOriginTag(g, halfW, yPos + 3.2, zPos + 14, 'T5', 'reused');
+    }
 
     // 2 Pine joining cleats underneath center seam (X = 0)
     [-10, 10].forEach((dz, idx) => {
@@ -508,6 +530,10 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       });
     }
 
+    if (mats.isOrigin) {
+      addOriginTag(caveG, 0, ch + 4.5, cd / 2, 'Cueva NUEVA', 'new_mdf', 0.68);
+    }
+
     if (assembledCoords) {
       caveG.position.set(ox + cfg.caveX, M.yN2Top, oz + cfg.caveZ);
     }
@@ -525,7 +551,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     addMesh(
       bedL,
       new THREE.BoxGeometry(bW, mdf, bD),
-      mats.bed,
+      resolveMat(mats, mats.bed, 'reused'),
       0,
       mdf / 2,
       0,
@@ -560,7 +586,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     addMesh(
       bedL,
       new THREE.BoxGeometry(mdf, bh, bD),
-      mats.bed,
+      resolveMat(mats, mats.bed, 'new_mdf'),
       -bW / 2 + mdf / 2,
       mdf + bh / 2,
       0,
@@ -578,7 +604,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     addMesh(
       bedL,
       new THREE.BoxGeometry(mdf, bh, bD),
-      mats.bed,
+      resolveMat(mats, mats.bed, 'new_mdf'),
       bW / 2 - mdf / 2,
       mdf + bh / 2,
       0,
@@ -596,7 +622,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     addMesh(
       bedL,
       new THREE.BoxGeometry(bW - 2 * mdf, bh, mdf),
-      mats.bed,
+      resolveMat(mats, mats.bed, isV2 ? 'reused' : 'new_mdf'),
       0,
       mdf + bh / 2,
       -bD / 2 + mdf / 2,
@@ -610,6 +636,10 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       },
       pickable
     );
+
+    if (mats.isOrigin) {
+      addOriginTag(bedL, 0, mdf + bh + 4, bD / 2, 'T7', 'reused');
+    }
 
     if (mats.showHardware) {
       for (let k = 0; k < 3; k++) {
@@ -640,7 +670,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       addMesh(
         domeMod,
         boardGeo,
-        mats.plat,
+        resolveMat(mats, mats.plat, 'reused'),
         0,
         mdf / 2,
         0,
@@ -654,6 +684,10 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         },
         pickable
       );
+
+      if (mats.isOrigin) {
+        addOriginTag(domeMod, -17, mdf + 4.5, 16, 'T3', 'reused');
+      }
 
       const domeMeta = {
         fam: 'F6',
@@ -689,7 +723,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       addMesh(
         bedR,
         new THREE.BoxGeometry(rW, mdf, rD),
-        mats.bed,
+        resolveMat(mats, mats.bed, 'reused'),
         0,
         mdf / 2,
         0,
@@ -724,7 +758,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       addMesh(
         bedR,
         new THREE.BoxGeometry(mdf, bh, rD),
-        mats.bed,
+        resolveMat(mats, mats.bed, 'new_mdf'),
         rW / 2 - mdf / 2,
         mdf + bh / 2,
         0,
@@ -742,7 +776,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       addMesh(
         bedR,
         new THREE.BoxGeometry(rW - mdf, bh, mdf),
-        mats.bed,
+        resolveMat(mats, mats.bed, 'reused'),
         -mdf / 2,
         mdf + bh / 2,
         -rD / 2 + mdf / 2,
@@ -756,6 +790,10 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         },
         pickable
       );
+
+      if (mats.isOrigin) {
+        addOriginTag(bedR, 0, mdf + bh + 4, rD / 2, 'de T6', 'reused');
+      }
 
       if (mats.showHardware) {
         for (let k = 0; k < 3; k++) {
@@ -779,13 +817,16 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
   }
 
   if (famId === 'F7') {
-    const makePost = (h, diam, intDiam, x, yBot, z, label, note, hasDoubleStudBottom = false) => {
+    const tubeOriginKey = (diam) => (diam >= 8.9 ? 'tube_90' : diam <= 8.35 ? 'tube_83' : 'tube_85');
+
+    const makePost = (h, diam, intDiam, x, yBot, z, label, note, hasDoubleStudBottom = false, showTag = false) => {
       const rPost = diam / 2;
+      const oKey = tubeOriginKey(diam);
       const pG = new THREE.Group();
       addMesh(
         pG,
         new THREE.CylinderGeometry(rPost, rPost, h, 24),
-        mats.post,
+        resolveMat(mats, mats.post, oKey),
         0,
         h / 2,
         0,
@@ -799,6 +840,10 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         },
         pickable
       );
+
+      if (mats.isOrigin && showTag) {
+        addOriginTag(pG, 0, h / 2, rPost + 2.2, `Ø${diam.toFixed(1)}`, oKey, 0.62);
+      }
 
       if (mats.showHardware) {
         const rPlug = intDiam / 2;
@@ -835,7 +880,8 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
             oz + az,
             `Poste Bajo #${id} [Tubo 150.5 cm]`,
             'Sale de tu tubo grueso Ø 9.0 cm (pared 9 mm).',
-            false
+            false,
+            iz === 1
           );
           makePost(
             state.midPostH,
@@ -846,7 +892,8 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
             oz + az,
             `Poste Medio #${id} [Tubos 99.5 cm]`,
             'Sale de tus tubos Ø 8.3 cm (pared 6.5 mm). Alineado con espárrago doble rosca.',
-            true
+            true,
+            iz === 1
           );
         });
       });
@@ -859,11 +906,13 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         M.yCaveTop,
         oz + cfg.caveZ,
         'Poste Alto Izq. [Tubo 148.0 cm]',
-        'Sale de tu tubo Ø 8.5 cm. Sostiene la cama T7 sobre la cueva.'
+        'Sale de tu tubo Ø 8.5 cm. Sostiene la cama T7 sobre la cueva.',
+        false,
+        true
       );
 
       if (isV2) {
-        cfg.domePosts.forEach((dp) => {
+        cfg.domePosts.forEach((dp, idx) => {
           makePost(
             cfg.domePostH,
             cfg.diamDome,
@@ -872,7 +921,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
             M.yN2Top,
             oz + dp.z,
             `${dp.label} [Tubo 152.0 cm]`,
-            'Sale de tu 2do tubo grueso Ø 9.0 cm (pared 9 mm): soporte triangular rígido para tu tabla T3 con domo.'
+            'Sale de tu 2do tubo grueso Ø 9.0 cm (pared 9 mm): soporte triangular rígido para tu tabla T3 con domo.',
+            false,
+            idx === 2
           );
         });
       } else {
@@ -884,7 +935,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
           M.yN2Top,
           oz + cfg.bedRightZ,
           'Poste Alto Der. [Tubo 148.0 cm]',
-          'Sale de tu tubo Ø 8.5 cm. Sostiene la cama derecha T6.'
+          'Sale de tu tubo Ø 8.5 cm. Sostiene la cama derecha T6.',
+          false,
+          true
         );
       }
     } else {
@@ -898,7 +951,9 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
           0,
           16,
           `Poste Bajo #${i + 1} (Ø 9.0)`,
-          '4 × 30 cm del tubo 150.5 cm.'
+          '4 × 30 cm del tubo 150.5 cm.',
+          false,
+          i === 0
         );
       }
       for (let i = 0; i < 4; i++) {
@@ -911,7 +966,8 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
           0,
           `Poste Medio #${i + 1} (Ø 8.3)`,
           `4 × ${state.midPostH} cm de 2 tubos de 99.5 cm.`,
-          true
+          true,
+          i === 0
         );
       }
       if (isV2) {
@@ -924,13 +980,15 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
             0,
             -16,
             `Poste Domo #${i + 1} (Ø 9.0)`,
-            '3 × 36 cm del tubo 152.0 cm.'
+            '3 × 36 cm del tubo 152.0 cm.',
+            false,
+            i === 0
           );
         }
-        makePost(cfg.topPostH, cfg.diamTop, 7.5, sp * 1.35, 0, -16, 'Poste Alto (Ø 8.5)', '1 × 38 cm del tubo 148.0 cm.');
+        makePost(cfg.topPostH, cfg.diamTop, 7.5, sp * 1.35, 0, -16, 'Poste Alto (Ø 8.5)', '1 × 38 cm del tubo 148.0 cm.', false, true);
       } else {
-        makePost(cfg.topPostH, cfg.diamTop, 7.5, -sp * 0.6, 0, -16, 'Poste Alto Izq. (Ø 8.5)', '2 × 40 cm del tubo 148.0 cm.');
-        makePost(cfg.topPostH, cfg.diamTop, 7.5, sp * 0.6, 0, -16, 'Poste Alto Der. (Ø 8.5)', '2 × 40 cm del tubo 148.0 cm.');
+        makePost(cfg.topPostH, cfg.diamTop, 7.5, -sp * 0.6, 0, -16, 'Poste Alto Izq. (Ø 8.5)', '2 × 40 cm del tubo 148.0 cm.', false, true);
+        makePost(cfg.topPostH, cfg.diamTop, 7.5, sp * 0.6, 0, -16, 'Poste Alto Der. (Ø 8.5)', '2 × 40 cm del tubo 148.0 cm.', false, false);
       }
     }
   }

@@ -37,14 +37,33 @@ export function bindUIControls(state, callbacks) {
     });
   });
 
-  // Material finish selector
+  // Material finish selector + top-bar quick Origin toggle
+  const btnOrigin = document.getElementById('btn-origin');
+  const originHud = document.getElementById('origin-hud');
+  let lastNonOriginMat = 'tapizado';
+
+  function syncMaterialUI() {
+    const isOrigin = state.matMode === 'origin';
+    document.querySelectorAll('#mat-modes .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mat === state.matMode);
+    });
+    btnOrigin.classList.toggle('active-origin', isOrigin);
+    originHud.classList.toggle('hidden', !isOrigin || state.measureMode);
+  }
+
   document.querySelectorAll('#mat-modes .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#mat-modes .seg-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
       state.matMode = btn.dataset.mat;
+      if (state.matMode !== 'origin') lastNonOriginMat = state.matMode;
+      syncMaterialUI();
       onRebuild();
     });
+  });
+
+  btnOrigin.addEventListener('click', () => {
+    state.matMode = state.matMode === 'origin' ? lastNonOriginMat : 'origin';
+    syncMaterialUI();
+    onRebuild();
   });
 
   // Bottom family dock
@@ -130,6 +149,7 @@ export function bindUIControls(state, callbacks) {
     state.measureMode = !state.measureMode;
     btnMeasure.classList.toggle('active-measure', state.measureMode);
     measureHud.classList.toggle('hidden', !state.measureMode);
+    originHud.classList.toggle('hidden', state.matMode !== 'origin' || state.measureMode);
     if (state.measureMode) {
       document.getElementById('info-card').classList.add('hidden');
       sidePanel.classList.add('collapsed');

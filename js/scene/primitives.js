@@ -257,6 +257,26 @@ export function createLabelSprite(
   return sp;
 }
 
+const ORIGIN_TAG_STYLES = {
+  reused: { bg: 'rgba(6, 78, 59, 0.94)', text: '#6ee7b7', border: '#10b981' },
+  new_mdf: { bg: 'rgba(124, 45, 18, 0.94)', text: '#fdba74', border: '#f97316' },
+  tube_90: { bg: 'rgba(12, 74, 110, 0.94)', text: '#7dd3fc', border: '#38bdf8' },
+  tube_83: { bg: 'rgba(76, 29, 149, 0.94)', text: '#ddd6fe', border: '#a78bfa' },
+  tube_85: { bg: 'rgba(113, 63, 18, 0.94)', text: '#fef08a', border: '#facc15' }
+};
+
+/**
+ * Adds a color-matched 3D identification tag (e.g. "T1", "NUEVO", "Ø9.0")
+ * when Origin visualization mode is active.
+ */
+export function addOriginTag(parent, x, y, z, text, originKey, scale = 0.72) {
+  const st = ORIGIN_TAG_STYLES[originKey] || ORIGIN_TAG_STYLES.reused;
+  const sp = createLabelSprite(text, st.bg, st.text, st.border, scale);
+  sp.position.set(x, y, z);
+  parent.add(sp);
+  return sp;
+}
+
 /**
  * Draws a 3D dimension line with ticks and a floating measurement label.
  */

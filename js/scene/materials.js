@@ -87,7 +87,49 @@ function createAcrylicRimMaterial(isXray = false) {
   });
 }
 
+export function resolveMat(mats, defaultMat, originKey) {
+  if (!mats.isOrigin || !originKey || !mats.origin) return defaultMat;
+  return mats.origin[originKey] || defaultMat;
+}
+
 export function getMaterials(matMode) {
+  if (matMode === 'origin') {
+    const softNeutral = new THREE.MeshStandardMaterial({
+      color: 0x64748b,
+      roughness: 0.85,
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide
+    });
+    return {
+      base: new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.62 }),
+      plat: new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.62 }),
+      cave: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.65 }),
+      bed: new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.62 }),
+      foam: softNeutral,
+      hammock: softNeutral,
+      stairs: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.65 }),
+      rung: new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.65 }),
+      post: new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.55 }),
+      pine: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 }),
+      metal: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.7 }),
+      plug: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.75 }),
+      acrylic: createAcrylicMaterial(false),
+      acrylicRim: createAcrylicRimMaterial(false),
+      origin: {
+        reused: new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.58 }),
+        new_mdf: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.62 }),
+        tube_90: new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.52 }),
+        tube_83: new THREE.MeshStandardMaterial({ color: 0xa78bfa, roughness: 0.52 }),
+        tube_85: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.52 })
+      },
+      showEdges: true,
+      showHardware: false,
+      isXray: false,
+      isOrigin: true
+    };
+  }
+
   if (matMode === 'tapizado') {
     return {
       base: new THREE.MeshStandardMaterial({ map: plushWarmTex, roughness: 0.92, metalness: 0.02 }),

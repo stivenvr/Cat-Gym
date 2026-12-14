@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { addMesh, addDimensionLine } from './primitives.js';
+import { addMesh, addOriginTag, addDimensionLine } from './primitives.js';
+import { resolveMat } from './materials.js';
 
 /**
  * Builds families F1..F7 for clean V3 ("Solo Tus Materiales"):
@@ -23,7 +24,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.t1.w, mdf, cfg.t1.d),
-      mats.base,
+      resolveMat(mats, mats.base, 'reused'),
       cx,
       y0 + mdf / 2,
       cz,
@@ -37,6 +38,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
       },
       pickable
     );
+    if (mats.isOrigin) addOriginTag(g, cx, y0 + mdf + 3.2, cz + cfg.t1.d / 2 - 4, 'T1', 'reused');
 
     const lx = cfg.t1.w / 2 - 5.5;
     const lz = cfg.t1.d / 2 - 5.5;
@@ -92,7 +94,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.t6.w, mdf, cfg.t6.d),
-      mats.plat,
+      resolveMat(mats, mats.plat, 'reused'),
       cx,
       yPos,
       cz,
@@ -106,6 +108,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
       },
       pickable
     );
+    if (mats.isOrigin) addOriginTag(g, cx, yPos + 3.2, cz + cfg.t6.d / 2 - 2, 'T6', 'reused');
   }
 
   if (famId === 'F3') {
@@ -116,7 +119,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.t2.w, mdf, cfg.t2.d),
-      mats.plat,
+      resolveMat(mats, mats.plat, 'reused'),
       cx,
       yPos,
       cz,
@@ -130,6 +133,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
       },
       pickable
     );
+    if (mats.isOrigin) addOriginTag(g, cx, yPos + 3.2, cz + cfg.t2.d / 2 - 2, 'T2', 'reused');
 
     [-16, 16].forEach((dx, idx) => {
       addMesh(
@@ -159,7 +163,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.t3.w, mdf, cfg.t3.d),
-      mats.bed,
+      resolveMat(mats, mats.bed, 'reused'),
       cx,
       yPos,
       cz,
@@ -173,6 +177,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
       },
       pickable
     );
+    if (mats.isOrigin) addOriginTag(g, cx, yPos + 3.2, cz + cfg.t3.d / 2 - 2, 'T3', 'reused');
   }
 
   if (famId === 'F5') {
@@ -183,7 +188,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.t4.w, mdf, cfg.t4.d),
-      mats.bed,
+      resolveMat(mats, mats.bed, 'reused'),
       cx,
       yPos,
       cz,
@@ -197,6 +202,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
       },
       pickable
     );
+    if (mats.isOrigin) addOriginTag(g, cx, yPos + 3.2, cz + cfg.t4.d / 2 - 2, 'T4', 'reused');
   }
 
   if (famId === 'F6') {
@@ -207,7 +213,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.t5.w, mdf, cfg.t5.d),
-      mats.bed,
+      resolveMat(mats, mats.bed, 'reused'),
       t5X,
       t5Y,
       t5Z,
@@ -229,7 +235,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.t7.w, mdf, cfg.t7.d),
-      mats.bed,
+      resolveMat(mats, mats.bed, 'reused'),
       t7X,
       t7Y,
       t7Z,
@@ -243,16 +249,24 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
       },
       pickable
     );
+
+    if (mats.isOrigin) {
+      addOriginTag(g, t5X, t5Y + 4, t5Z + cfg.t5.d / 2, 'T5', 'reused');
+      addOriginTag(g, t7X, t7Y + 4, t7Z + cfg.t7.d / 2, 'T7', 'reused');
+    }
   }
 
   if (famId === 'F7') {
-    const makePost = (h, diam, intDiam, x, yBot, z, label, note, hasDoubleStudBottom = false) => {
+    const tubeOriginKey = (diam) => (diam >= 8.9 ? 'tube_90' : diam <= 8.35 ? 'tube_83' : 'tube_85');
+
+    const makePost = (h, diam, intDiam, x, yBot, z, label, note, hasDoubleStudBottom = false, showTag = false) => {
       const rPost = diam / 2;
+      const oKey = tubeOriginKey(diam);
       const pG = new THREE.Group();
       addMesh(
         pG,
         new THREE.CylinderGeometry(rPost, rPost, h, 24),
-        mats.post,
+        resolveMat(mats, mats.post, oKey),
         0,
         h / 2,
         0,
@@ -266,6 +280,10 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
         },
         pickable
       );
+
+      if (mats.isOrigin && showTag) {
+        addOriginTag(pG, 0, h / 2, rPost + 2.2, `Ø${diam.toFixed(1)}`, oKey, 0.62);
+      }
 
       if (mats.showHardware) {
         const rPlug = intDiam / 2;
@@ -292,9 +310,9 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     if (assembledCoords) {
       // 1-2. Base -> T6 left (2 × 32.0 cm, Ø 9.0)
       [
-        [10, 11, 'Poste Bajo Izq. Tras. (T1→T6)'],
-        [10, 32, 'Poste Bajo Izq. Front. (T1→T6)']
-      ].forEach(([px, pz, lbl]) => {
+        [10, 11, 'Poste Bajo Izq. Tras. (T1→T6)', false],
+        [10, 32, 'Poste Bajo Izq. Front. (T1→T6)', true]
+      ].forEach(([px, pz, lbl, tag]) => {
         makePost(
           cfg.lowLeftH,
           cfg.diamHeavy,
@@ -303,15 +321,17 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
           M.yBaseTop,
           oz + pz,
           lbl,
-          'Sale de tus tubos gruesos Ø 9.0 cm (150.5 y 152.0 cm).'
+          'Sale de tus tubos gruesos Ø 9.0 cm (150.5 y 152.0 cm).',
+          false,
+          tag
         );
       });
 
       // 3-4. Base -> T2 right LONG SCRATCHING COLUMNS (2 × 72.0 cm, Ø 9.0)
       [
-        [55, 11, 'Poste Rascador Largo Tras. (T1→T2)'],
-        [55, 32, 'Poste Rascador Largo Front. (T1→T2)']
-      ].forEach(([px, pz, lbl]) => {
+        [55, 11, 'Poste Rascador Largo Tras. (T1→T2)', false],
+        [55, 32, 'Poste Rascador Largo Front. (T1→T2)', true]
+      ].forEach(([px, pz, lbl, tag]) => {
         makePost(
           M.longRightH,
           cfg.diamHeavy,
@@ -320,15 +340,17 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
           M.yBaseTop,
           oz + pz,
           lbl,
-          'Rascador largo de 72 cm continuo desde la base (tubos Ø 9.0 cm, pared 9 mm).'
+          'Rascador largo de 72 cm continuo desde la base (tubos Ø 9.0 cm, pared 9 mm).',
+          false,
+          tag
         );
       });
 
       // 5-6. T6 -> T2 left (2 × 38.5 cm, Ø 8.3)
       [
-        [10, 11, 'Poste Medio Izq. Tras. (T6→T2)'],
-        [10, 32, 'Poste Medio Izq. Front. (T6→T2)']
-      ].forEach(([px, pz, lbl]) => {
+        [10, 11, 'Poste Medio Izq. Tras. (T6→T2)', false],
+        [10, 32, 'Poste Medio Izq. Front. (T6→T2)', true]
+      ].forEach(([px, pz, lbl, tag]) => {
         makePost(
           M.midLeftH,
           cfg.diamMid,
@@ -338,15 +360,16 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
           oz + pz,
           lbl,
           'Sale del Tubo 99.5 cm #1 (Ø 8.3 cm). Alineado con espárrago 5/16".',
-          true
+          true,
+          tag
         );
       });
 
       // 7-8. T2 -> T3 right (2 × 30.5 cm, Ø 8.3)
       [
-        [55, 11, 'Poste Der. Tras. (T2→T3)'],
-        [55, 32, 'Poste Der. Front. (T2→T3)']
-      ].forEach(([px, pz, lbl]) => {
+        [55, 11, 'Poste Der. Tras. (T2→T3)', false],
+        [55, 32, 'Poste Der. Front. (T2→T3)', true]
+      ].forEach(([px, pz, lbl, tag]) => {
         makePost(
           cfg.n25RightH,
           cfg.diamMid,
@@ -356,7 +379,8 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
           oz + pz,
           lbl,
           'Sale del Tubo 99.5 cm #2 (Ø 8.3 cm). Alineado sobre las columnas de 72 cm.',
-          true
+          true,
+          tag
         );
       });
 
@@ -369,7 +393,9 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
         M.yN2Top,
         oz + cfg.t4.z,
         'Poste Mirador Izq. (T2→T4)',
-        'Sale del Tubo 99.5 cm #2 (Ø 8.3 cm). Centrado bajo T4.'
+        'Sale del Tubo 99.5 cm #2 (Ø 8.3 cm). Centrado bajo T4.',
+        false,
+        true
       );
 
       // 10. T4 -> T5 top left (1 × 38.0 cm, Ø 8.5)
@@ -382,6 +408,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
         oz + cfg.t5.z,
         'Poste Cama Alta Izq. (T4→T5)',
         'Sale de tu tubo 148.0 cm (Ø 8.5 cm). Alineado con espárrago sobre el poste de T4.',
+        true,
         true
       );
 
@@ -394,7 +421,9 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
         M.yT3Top,
         oz + cfg.t7.z,
         'Poste Cama Alta Der. (T3→T7)',
-        'Sale de tu tubo 148.0 cm (Ø 8.5 cm). Quedan 74 cm de tubo sobrantes.'
+        'Sale de tu tubo 148.0 cm (Ø 8.5 cm). Quedan 74 cm de tubo sobrantes.',
+        false,
+        true
       );
     } else {
       // Catalog view: 11 posts grouped cleanly by real diameter
@@ -405,16 +434,16 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
         [M.longRightH, `${M.longRightH.toFixed(0)} cm (Largo)`]
       ];
       heavy.forEach(([h, lbl], i) => {
-        makePost(h, cfg.diamHeavy, 7.2, -21 + i * 14, 0, 16, `Ø 9.0 — ${lbl}`, 'De tubos 150.5 y 152.0 cm.');
+        makePost(h, cfg.diamHeavy, 7.2, -21 + i * 14, 0, 16, `Ø 9.0 — ${lbl}`, 'De tubos 150.5 y 152.0 cm.', false, i === 0);
       });
 
       const mid = [M.midLeftH, M.midLeftH, cfg.n25RightH, cfg.n25RightH, cfg.n3LeftH];
       mid.forEach((h, i) => {
-        makePost(h, cfg.diamMid, 7.0, -24 + i * 12, 0, -2, `Ø 8.3 — ${h.toFixed(1)} cm`, 'De 2 tubos de 99.5 cm (el 3ro queda entero).');
+        makePost(h, cfg.diamMid, 7.0, -24 + i * 12, 0, -2, `Ø 8.3 — ${h.toFixed(1)} cm`, 'De 2 tubos de 99.5 cm (el 3ro queda entero).', false, i === 0);
       });
 
       [cfg.topLeftH, cfg.topRightH].forEach((h, i) => {
-        makePost(h, cfg.diamTop, 7.5, -7 + i * 14, 0, -18, `Ø 8.5 — ${h.toFixed(0)} cm`, 'Del tubo 148.0 cm (sobran 74 cm).');
+        makePost(h, cfg.diamTop, 7.5, -7 + i * 14, 0, -18, `Ø 8.5 — ${h.toFixed(0)} cm`, 'Del tubo 148.0 cm (sobran 74 cm).', false, i === 0);
       });
     }
   }

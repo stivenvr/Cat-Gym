@@ -44,10 +44,20 @@
     </div>
 
     <div class="top-actions">
+      <button class="icon-btn" id="btn-origin" title="Resaltar tablas reutilizadas, MDF nuevo y tubos por diámetro">🏷️ Origen</button>
       <button class="icon-btn" id="btn-measure">📏 Medir</button>
       <button class="icon-btn" id="btn-toggle-panel">⚙ Parámetros</button>
     </div>
   </header>
+
+  <!-- Origin Color Legend Floating HUD -->
+  <div class="origin-hud hidden" id="origin-hud">
+    <span class="leg-item"><i class="dot dot-reused"></i>Tus tablas (T1–T7)</span>
+    <span class="leg-item"><i class="dot dot-new"></i>MDF nuevo</span>
+    <span class="leg-item"><i class="dot dot-t90"></i>Tubos Ø 9.0</span>
+    <span class="leg-item"><i class="dot dot-t83"></i>Tubos Ø 8.3</span>
+    <span class="leg-item"><i class="dot dot-t85"></i>Tubo Ø 8.5</span>
+  </div>
 
   <!-- Measure Tool Floating HUD -->
   <div class="measure-hud hidden" id="measure-hud">
@@ -64,10 +74,11 @@
       <span>Acabado Visual</span>
       <button class="close-mini" id="btn-close-panel" title="Ocultar panel">✕</button>
     </div>
-    <div class="seg-row" id="mat-modes">
+    <div class="seg-row cols-4" id="mat-modes">
       <button class="seg-btn active" data-mat="tapizado">Tapizado</button>
-      <button class="seg-btn" data-mat="mdf">MDF Crudo</button>
+      <button class="seg-btn" data-mat="mdf">MDF</button>
       <button class="seg-btn" data-mat="xray">Rayos X</button>
+      <button class="seg-btn" data-mat="origin">Origen</button>
     </div>
 
     <div class="section-title">Parámetros en Vivo</div>
