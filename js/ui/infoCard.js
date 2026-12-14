@@ -31,7 +31,7 @@ export function updateBrandAndBOM(M) {
   if (isV3) {
     document.getElementById('bom-3-label').textContent = 'Tubos Usados';
     document.getElementById('bom-stairs').textContent = `${(M.totalPostLenCm / 100).toFixed(2)} / 7.49 m`;
-    document.getElementById('bom-angle').textContent = '16 postes · 0 compras';
+    document.getElementById('bom-angle').textContent = '11 postes · sobra 1 tubo';
   } else {
     document.getElementById('bom-3-label').textContent = 'Escalera';
     document.getElementById('bom-stairs').textContent = `${M.stairLen.toFixed(1)} × 16 cm`;

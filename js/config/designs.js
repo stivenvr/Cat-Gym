@@ -101,51 +101,47 @@ export const DESIGNS = {
   v3: {
     id: 'v3',
     badge: 'V3',
-    name: 'Gimnasio Felino 3D — V3 Tus Materiales',
-    shortName: 'V3 · Tus Materiales',
-    subtitle: '100% con tus 7 tablas y 6 tubos · 0 cortes rectos · Domo acrílico Ø 32 cm',
+    name: 'Gimnasio Felino 3D — V3 Solo Tus Materiales',
+    shortName: 'V3 · Solo Tus Materiales',
+    subtitle: 'Solo tus 7 tablas intactas (0 cortes) + 11 postes de tus tubos · Patas 10 cm',
     summary:
-      'Diseñado exactamente con tus 7 tablas sin cortes rectos y tus 6 tubos reales (Ø 9.0, 8.3 y 8.5 cm). Sube en zig-zag sin escalera, incluye refugio bajo acolchado, anclaje doble a pared, columna rascadora larga de 60.5 cm, domo acrílico Ø 32 cm, litera N3 y trono superior XL.',
-    spots: ['Refugio bajo N0', 'Escalones zig-zag N1', 'Domo acrílico Ø 32 cm', 'Litera N3', 'Trono XL N4'],
+      'Versión limpia hecha 100% con lo que ya tienes: tus 7 tablas enteras sin ningún corte ni calado, 11 postes sacados de tus tubos (incluyendo 2 rascadores largos de 72 cm), patas de 10 cm y doble anclaje a pared. Sin domo acrílico ni piezas inventadas.',
+    spots: ['Escalón T6 (45×35)', 'Central T2 (64.5×41.4)', 'Plataforma T3 (50×45)', 'Mirador T4 (45×40)', 'Cama T7 (41.2×36.7)', 'Trono T5 (45×40)'],
     dockLabels: {
-      F1: 'F1 Base 65×45',
-      F2: 'F2 Escalones',
-      F3: 'F3 Refugio Bajo',
-      F4: 'F4 Central',
-      F5: 'F5 Litera N3',
-      F6: 'F6 Domo + Trono',
-      F7: 'F7 Tus 6 Tubos'
+      F1: 'F1 Base T1',
+      F2: 'F2 Nivel 1 T6',
+      F3: 'F3 Central T2',
+      F4: 'F4 Plat. T3',
+      F5: 'F5 Mirador T4',
+      F6: 'F6 Camas T5+T7',
+      F7: 'F7 11 Postes'
     },
     mdf: 1.5,
     legH: 10.0,
-    // Total bounding envelope X: -5..84 (89 cm), Z: 0..45 (45 cm)
-    width: 89,
+    // Total bounding envelope X: -10.5..86 (96.5 cm), Z: 0..45 (45 cm)
+    width: 97,
     depth: 45,
-    originX: -39.5, // centers X=-5..84 around 0
-    originZ: -22.5, // centers Z=0..45 around 0
-    // Exact user boards (cm)
-    t1: { w: 65.0, d: 45.0, x: 32.5, z: 22.5 }, // X: 0..65, Z: 0..45
-    t4: { w: 45.0, d: 40.0, x: 22.5, z: 20.0 }, // X: 0..45, Z: 0..40
-    t6: { w: 35.0, d: 45.0, x: 65.5, z: 22.5 }, // X: 48..83, Z: 0..45 (45x35 rotated)
-    t2: { w: 64.5, d: 41.4, x: 32.25, z: 20.7 }, // X: 0..64.5, Z: 0..41.4
-    t7: { w: 36.7, d: 41.2, x: 14.35, z: 20.6 }, // X: -4..32.7, Z: 0..41.2 (41.2x36.7 rotated)
-    t3: { w: 50.0, d: 45.0, x: 59.0, z: 22.5 }, // X: 34..84, Z: 0..45 (Domo)
-    t5: { w: 45.0, d: 40.0, x: 17.5, z: 20.0 }, // X: -5..40, Z: 0..40 (Trono N4)
-    domeCenterX: 60.0,
-    domeCenterZ: 22.5,
-    domeInnerDiam: 32,
-    domeFlangeDiam: 36.4,
-    domeDepth: 16,
+    originX: -37.75,
+    originZ: -22.5,
+    // Exact 7 user boards (cm), zero cuts
+    t1: { w: 65.0, d: 45.0, x: 32.5, z: 22.5 },  // X: 0..65, Z: 0..45 (Base)
+    t6: { w: 45.0, d: 35.0, x: 18.5, z: 22.5 },  // X: -4..41, Z: 5..40 (N1 Izq)
+    t2: { w: 64.5, d: 41.4, x: 32.25, z: 20.7 }, // X: 0..64.5, Z: 0..41.4 (N2 Central)
+    t3: { w: 50.0, d: 45.0, x: 61.0, z: 22.5 },  // X: 36..86, Z: 0..45 (N2.5 Der)
+    t4: { w: 45.0, d: 40.0, x: 12.0, z: 20.0 },  // X: -10.5..34.5, Z: 0..40 (N3 Izq)
+    t7: { w: 41.2, d: 36.7, x: 62.0, z: 22.0 },  // X: 41.4..82.6, Z: 3.65..40.35 (N4 Der)
+    t5: { w: 45.0, d: 40.0, x: 12.0, z: 20.0 },  // X: -10.5..34.5, Z: 0..40 (N4 Izq)
     lowLeftH: 32.0,
-    lowRightH: 46.0,
-    n3PostH: 34.5,
-    n4PostH: 38.5,
+    n25RightH: 30.5,
+    n3LeftH: 35.5,
+    topRightH: 36.0,
+    topLeftH: 38.0,
     // Exact real tube outer diameters (cm)
     diamHeavy: 9.0, // 150.5 & 152.0 cm (int 7.2)
     diamMid: 8.3,   // 3 × 99.5 cm (int 7.0)
     diamTop: 8.5,   // 148.0 cm (int 7.5)
-    axesX: [8, 57],
-    axesZ: [8, 33]
+    axesX: [10, 55],
+    axesZ: [11, 32]
   }
 };
 
@@ -156,46 +152,47 @@ export function computeMetrics(state) {
   if (cfg.id === 'v3') {
     const D = cfg.depth;
     const yBaseTop = cfg.legH + mdf; // 11.5
-    const yT4Bot = yBaseTop + cfg.lowLeftH; // 43.5
-    const yT4Top = yT4Bot + mdf; // 45.0
-    const yT6Bot = yBaseTop + cfg.lowRightH; // 57.5
-    const yT6Top = yT6Bot + mdf; // 59.0
+    const yT6Bot = yBaseTop + cfg.lowLeftH; // 43.5
+    const yT6Top = yT6Bot + mdf; // 45.0
 
-    // Responsive mid-level height driven by midPostH slider (default 35 -> 38.5 left / 24.5 right)
+    // Responsive mid-level height driven by midPostH slider (default 35 -> 38.5 left, 72.0 right)
     const midLeftH = state.midPostH + 3.5;
-    const midRightH = midLeftH - 14.0;
-    const yN2Bot = yT4Top + midLeftH; // 83.5
+    const yN2Bot = yT6Top + midLeftH; // 83.5
     const yN2Top = yN2Bot + mdf; // 85.0
+    const longRightH = yN2Bot - yBaseTop; // 72.0 (continuous Base -> T2)
 
-    const yN3Bot = yN2Top + cfg.n3PostH; // 119.5
-    const yN3Top = yN3Bot + mdf; // 121.0
-    const longPostH = yN3Bot - yT6Top; // 60.5
+    const yT3Bot = yN2Top + cfg.n25RightH; // 115.5
+    const yT3Top = yT3Bot + mdf; // 117.0
 
-    const yN4Bot = yN3Top + cfg.n4PostH; // 159.5
-    const yN4Top = yN4Bot + mdf; // 161.0
-    const totalH = yN4Top + 2.5; // +2.5 cm top cushion
+    const yT4Bot = yN2Top + cfg.n3LeftH; // 120.5
+    const yT4Top = yT4Bot + mdf; // 122.0
 
-    // Exact area of the 7 user boards (minus Ø 32 cm dome cutout)
-    const domeHoleArea = Math.PI * Math.pow(cfg.domeInnerDiam / 2, 2);
+    const yT7Bot = yT3Top + cfg.topRightH; // 153.0
+    const yT7Top = yT7Bot + mdf; // 154.5
+
+    const yT5Bot = yT4Top + cfg.topLeftH; // 160.0
+    const yT5Top = yT5Bot + mdf; // 161.5
+    const totalH = yT5Top;
+
+    // Exact area of the 7 user boards (0 cuts)
     const totalBoardsCm2 =
       cfg.t1.w * cfg.t1.d +
       cfg.t2.w * cfg.t2.d +
-      cfg.t3.w * cfg.t3.d -
-      domeHoleArea +
+      cfg.t3.w * cfg.t3.d +
       cfg.t4.w * cfg.t4.d +
       cfg.t5.w * cfg.t5.d +
       cfg.t6.w * cfg.t6.d +
       cfg.t7.w * cfg.t7.d;
     const totalMdfM2 = totalBoardsCm2 / 10000;
 
-    // 16 posts total length grouped by actual tube diameter
-    const lenHeavy = 3 * cfg.lowLeftH + 2 * cfg.lowRightH + 2 * midRightH + longPostH;
-    const lenMid = 2 * midLeftH + 4 * cfg.n3PostH;
-    const lenTop = 2 * cfg.n4PostH;
+    // 11 posts total length grouped by actual tube diameter
+    const lenHeavy = 2 * cfg.lowLeftH + 2 * longRightH; // 208 cm (from 150.5 & 152.0)
+    const lenMid = 2 * midLeftH + 2 * cfg.n25RightH + cfg.n3LeftH; // 173.5 cm (from 2 of 3 × 99.5)
+    const lenTop = cfg.topLeftH + cfg.topRightH; // 74 cm (from 148.0)
     const totalPostLenCm = lenHeavy + lenMid + lenTop;
-    const postCount = 16;
+    const postCount = 11;
 
-    // Sisal rope 6 mm wrapped along all 16 posts (+10% margin)
+    // Sisal rope 6 mm wrapped along all 11 posts (+10% margin)
     const pitch = 0.6;
     const ropeMeters =
       (((lenHeavy / pitch) * Math.PI * (cfg.diamHeavy + pitch) +
@@ -208,24 +205,21 @@ export function computeMetrics(state) {
       cfg,
       D,
       yBaseTop,
-      yT4Bot,
-      yT4Top,
       yT6Bot,
       yT6Top,
       midLeftH,
-      midRightH,
-      yN1Top: yT4Top,
+      longRightH,
+      yN1Top: yT6Top,
       yN2Bot,
       yN2Top,
-      yN3Bot,
-      yN3Top,
-      yRightBot: yN3Bot,
-      yRightTop: yN3Top,
-      longPostH,
-      yN4Bot,
-      yN4Top,
-      yBedLBot: yN4Bot,
-      yBedLTop: yN4Top,
+      yT3Bot,
+      yT3Top,
+      yT4Bot,
+      yT4Top,
+      yT7Bot,
+      yT7Top,
+      yT5Bot,
+      yT5Top,
       totalH,
       totalMdfM2,
       totalPostLenCm,
@@ -339,71 +333,60 @@ export function getFamilyCatalogData(state, M) {
       F1: {
         title: 'F1 — Base Elevada (Tabla T1 intacta)',
         sub: 'Tu tabla 65.0 × 45.0 cm · Patas de 10 cm + anclaje a pared trasera',
-        note: 'Se usa tu tabla más grande sin ningún corte. Las 4 patas despejan 10 cm para barrer/trapear y las 2 escuadras traseras fijan la torre a la pared.',
+        note: 'Se usa tu tabla más grande entera sin cortar. Las 4 patas despejan 10 cm para limpiar debajo y las 2 escuadras traseras la anclan a la pared.',
         cuts: [
-          ['Base (Tabla T1 intacta)', '1', '65.0 × 45.0 cm'],
+          ['Base (Tabla T1 entera)', '1', '65.0 × 45.0 cm'],
           ['Patas elevadoras', '4', 'Alto 10.0 cm'],
           ['Escuadras + chazos pared', '2', 'En L (borde trasero)']
         ]
       },
       F2: {
-        title: 'F2 — Escalones Zig-Zag (Tablas T4 y T6 intactas)',
-        sub: `T4 a ${M.yT4Top.toFixed(0)} cm · T6 a ${M.yT6Top.toFixed(0)} cm · Cero cortes rectos`,
-        note: 'Al escalonar T4 (izquierda) y T6 rotada a 35 × 45 cm (derecha), los gatos suben con saltos suaves de 14 a 33 cm sin necesidad de escalera.',
-        cuts: [
-          ['Escalón N1 Izq. (Tabla T4)', '1', '45.0 × 40.0 cm'],
-          ['Balcón N1.5 Der. (Tabla T6 rotada)', '1', '35.0 × 45.0 cm']
-        ]
+        title: 'F2 — Escalón Nivel 1 (Tabla T6 intacta)',
+        sub: `Altura ${M.yT6Top.toFixed(0)} cm · Tu tabla 45.0 × 35.0 cm`,
+        note: 'Primer descanso y escalón de acceso a la izquierda. Apoya en 2 postes gruesos de 32 cm desde la base.',
+        cuts: [['Escalón N1 (Tabla T6 entera)', '1', '45.0 × 35.0 cm']]
       },
       F3: {
-        title: 'F3 — Refugio Bajo Acolchado (Sin madera extra)',
-        sub: 'Espacio cubierto de 45 × 40 × 32 cm bajo T4',
-        note: 'Aprovecha el hueco entre la base T1 y la tabla T4: basta con un cojín de espuma y tela tensada en los costados trasero e izquierdo para crear una cueva acogedora sin cortar madera.',
-        cuts: [
-          ['Cojín espuma fondo', '1', '40.0 × 36.0 × 2.5 cm'],
-          ['Tela lateral / trasera (opcional)', '2', 'Tapizado tipo cortina']
-        ]
-      },
-      F4: {
-        title: 'F4 — Plataforma Central N2 (Tabla T2 intacta)',
+        title: 'F3 — Plataforma Central N2 (Tabla T2 intacta)',
         sub: `Altura ${M.yN2Top.toFixed(0)} cm · 64.5 × 41.4 cm + 2do anclaje a pared`,
-        note: 'Tu tabla T2 calza casi exacto sobre la base T1 (64.5 vs 65 cm). Anclarla también atrás con 2 escuadras vuelve toda la torre completamente inamovible.',
+        note: 'Alineada sobre la base T1. A la derecha se apoya sobre 2 postes rascadores largos continuos de 72 cm (ideales para estiramiento completo).',
         cuts: [
           ['Plataforma Central (Tabla T2)', '1', '64.5 × 41.4 cm'],
           ['Escuadras anclaje pared N2', '2', 'En L (borde trasero)']
         ]
       },
+      F4: {
+        title: 'F4 — Plataforma Amplia N2.5 Der. (Tabla T3 intacta)',
+        sub: `Altura ${M.yT3Top.toFixed(0)} cm · Tu tabla 50.0 × 45.0 cm (sin calar)`,
+        note: 'Tu tabla de 50 × 45 cm queda entera como cama/descanso amplio sobre los 2 ejes derechos continuos. Cabe incluso una pareja de gatos acurrucados.',
+        cuts: [['Plataforma Der. (Tabla T3 entera)', '1', '50.0 × 45.0 cm']]
+      },
       F5: {
-        title: 'F5 — Litera / Mirador N3 Izq. (Tabla T7 intacta)',
-        sub: `Altura ${M.yN3Top.toFixed(0)} cm · 36.7 × 41.2 cm al nivel del domo`,
-        note: 'Rotada a 36.7 × 41.2 cm deja espacio libre junto a los postes izquierdos para que un gato duerma al lado de quien esté en el domo acrílico.',
-        cuts: [
-          ['Litera N3 (Tabla T7 rotada)', '1', '36.7 × 41.2 cm'],
-          ['Cojín espuma acolchado', '1', '22.0 × 36.0 × 2.0 cm']
-        ]
+        title: 'F5 — Mirador N3 Izq. (Tabla T4 intacta)',
+        sub: `Altura ${M.yT4Top.toFixed(0)} cm · Tu tabla 45.0 × 40.0 cm`,
+        note: 'Plataforma intermedia izquierda despejada (sin chocar con T3), con 38 cm libres hasta la cama superior T5.',
+        cuts: [['Mirador N3 (Tabla T4 entera)', '1', '45.0 × 40.0 cm']]
       },
       F6: {
-        title: 'F6 — Domo Acrílico (T3) + Trono Superior XL (T5)',
-        sub: `Domo Ø 32 cm en T3 (50×45) · Trono T5 (45×40) a ${M.yN4Top.toFixed(0)} cm`,
-        note: 'Tu tabla T3 (50 × 45 cm) tiene márgenes sobrados alrededor del calado Ø 32 cm y se apoya en 3 postes (incluyendo el rascador largo de 60.5 cm). T5 corona la torre como cama XL para 1–2 gatos.',
+        title: 'F6 — Camas Superiores (Tablas T5 y T7 intactas)',
+        sub: `Izq T5: ${M.yT5Top.toFixed(0)} cm (45×40) · Der T7: ${M.yT7Top.toFixed(0)} cm (41.2×36.7)`,
+        note: 'Dos camas independientes en lo más alto para evitar peleas por jerarquía entre 2–3 gatos. Fijar cada una al poste con 3 tornillos en triángulo.',
         cuts: [
-          ['Tablero Domo (T3, calado Ø 32)', '1', '50.0 × 45.0 cm'],
-          ['Domo acrílico transparente', '1', 'Ø 32 / 36.4 × 16 cm'],
-          ['Trono Superior XL (Tabla T5)', '1', '45.0 × 40.0 cm'],
-          ['Espuma acolchada Trono', '1', '42.0 × 37.0 × 2.5 cm']
+          ['Cama Alta Izq. (Tabla T5 entera)', '1', '45.0 × 40.0 cm'],
+          ['Cama Alta Der. (Tabla T7 entera)', '1', '41.2 × 36.7 cm']
         ]
       },
       F7: {
-        title: 'F7 — Plan de Corte Exacto de Tus 6 Tubos',
-        sub: `16 postes (${(M.totalPostLenCm / 100).toFixed(2)} m usados de 7.49 m disponibles)`,
-        note: 'Cada nivel usa exactamente el mismo diámetro de tubo. Los más gruesos (Ø 9.0, pared 9 mm) van abajo y en la columna larga; los medianos (Ø 8.3) al centro y el de Ø 8.5 arriba (te sobran 71 cm intactos).',
+        title: 'F7 — Solo 11 Postes (sobra 1 tubo entero + retazos)',
+        sub: `${(M.totalPostLenCm / 100).toFixed(2)} m usados de 7.49 m · Solo 22 tapones`,
+        note: 'Mismo diámetro en cada nivel. Usas 5 de tus 6 tubos (el 3er tubo de 99.5 cm te queda 100% entero de repuesto, más 74 cm del de 148 cm y casi 1 m de los de Ø 9.0).',
         cuts: [
-          ['Tubo 150.5 (Ø9.0/7.2)', '4', `2×46 + 32 + ${M.midRightH.toFixed(1)} cm`],
-          ['Tubo 152.0 (Ø9.0/7.2)', '4', `${M.longPostH.toFixed(1)} + 2×32 + ${M.midRightH.toFixed(1)} cm`],
-          ['Tubo 99.5 #1 (Ø8.3/7.0)', '2', `2 × ${M.midLeftH.toFixed(1)} cm (N1→N2)`],
-          ['Tubo 99.5 #2 y #3 (Ø8.3)', '4', '4 × 34.5 cm (N2→N3)'],
-          ['Tubo 148.0 (Ø8.5/7.5)', '2', '2 × 38.5 cm (N3→N4, sobra 71 cm)'],
-          ['Tapones madera (3 Ø int)', '32', '16×Ø7.2 · 12×Ø7.0 · 4×Ø7.5']
+          ['Tubo 150.5 (Ø9.0/7.2)', '2', `${M.longRightH.toFixed(0)} + 32.0 cm (sobra ${(150.5 - M.longRightH - 32).toFixed(0)} cm)`],
+          ['Tubo 152.0 (Ø9.0/7.2)', '2', `${M.longRightH.toFixed(0)} + 32.0 cm (sobra ${(152 - M.longRightH - 32).toFixed(0)} cm)`],
+          ['Tubo 99.5 #1 (Ø8.3/7.0)', '2', `2 × ${M.midLeftH.toFixed(1)} cm (T6 → T2)`],
+          ['Tubo 99.5 #2 (Ø8.3/7.0)', '3', '2×30.5 (T2→T3) + 35.5 (T2→T4)'],
+          ['Tubo 148.0 (Ø8.5/7.5)', '2', '38.0 + 36.0 cm (sobra 74 cm)'],
+          ['Tubo 99.5 #3 (Ø8.3)', '0', '¡Te queda ENTERO de repuesto!']
         ]
       }
     };

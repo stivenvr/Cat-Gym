@@ -149,22 +149,22 @@ export function buildCats(catGroup, state, M) {
   const placements = isV3
     ? [
         {
-          // Cat 1: Ginger curled inside the transparent acrylic dome (T3)
+          // Cat 1: Tuxedo perched on the top left bed (T5)
+          create: () => createStandingCat(PALETTES.tuxedo),
+          pos: [ox + cfg.t5.x, M.yT5Top, oz + cfg.t5.z],
+          rotY: -0.35
+        },
+        {
+          // Cat 2: Ginger curled on the top right bed (T7)
           create: () => createCurledCat(PALETTES.ginger),
-          pos: [ox + cfg.domeCenterX, M.yN3Top - cfg.domeDepth + 1.4, oz + cfg.domeCenterZ],
+          pos: [ox + cfg.t7.x, M.yT7Top, oz + cfg.t7.z],
           rotY: 0.45
         },
         {
-          // Cat 2: Tuxedo perched on the top XL throne (T5)
-          create: () => createStandingCat(PALETTES.tuxedo),
-          pos: [ox + cfg.t5.x + 2, M.yN4Top + 2.3, oz + cfg.t5.z],
-          rotY: -0.3
-        },
-        {
-          // Cat 3: Siamese curled on the N3 left bunk (T7), side-by-side with the dome
+          // Cat 3: Siamese curled in the wide center of N2 platform (T2)
           create: () => createCurledCat(PALETTES.siamese),
-          pos: [ox + cfg.t7.x + 6.5, M.yN3Top + 1.9, oz + cfg.t7.z],
-          rotY: -0.55
+          pos: [ox + 33, M.yN2Top, oz + 22],
+          rotY: -0.5
         }
       ]
     : isV2

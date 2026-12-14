@@ -1,14 +1,10 @@
 import * as THREE from 'three';
-import {
-  addMesh,
-  createBoardWithCircularCutout,
-  createAcrylicDomeGroup,
-  addDimensionLine
-} from './primitives.js';
+import { addMesh, addDimensionLine } from './primitives.js';
 
 /**
- * Builds families F1..F7 for V3 ("Tus Materiales": exact 7 user boards + 16 posts
- * from the 6 real cardboard tubes with real diameters Ø 9.0, 8.3, and 8.5 cm).
+ * Builds families F1..F7 for clean V3 ("Solo Tus Materiales"):
+ * strictly the user's 7 intact boards (0 cuts) + 11 posts from their real tubes
+ * (Ø 9.0, Ø 8.3, Ø 8.5 cm) + 4 elevating legs (10 cm) + rear wall brackets.
  */
 export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
   const g = new THREE.Group();
@@ -33,9 +29,9 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
       cz,
       {
         fam: 'F1',
-        name: 'Base Elevada — Tabla T1 intacta',
+        name: 'Base — Tabla T1 entera',
         dim: '65.0 × 45.0 × 1.5 cm',
-        note: 'Usa tu tabla de 65 × 45 cm sin cortar. Elevada 10 cm para barrer y anclada atrás a la pared.',
+        note: 'Tu tabla de 65 × 45 cm sin ningún corte, elevada 10 cm sobre 4 patas y anclada a la pared trasera.',
         edges,
         xray
       },
@@ -61,7 +57,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
           fam: 'F1',
           name: `Pata Elevadora #${idx + 1}`,
           dim: 'Alto 10.0 cm',
-          note: 'Despeja el piso para barrer/trapear sin mover la torre.',
+          note: 'Permite barrer y trapear debajo sin mover el gimnasio.',
           edges: false
         },
         pickable
@@ -80,7 +76,7 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
           fam: 'F1',
           name: `Anclaje a Pared Base #${idx + 1}`,
           dim: 'Escuadra L + chazo 1/4"',
-          note: 'Fija la base a la pared trasera (junto al 2do anclaje en Nivel 2).',
+          note: 'Ancla la base a la pared trasera.',
           pickable: true
         },
         pickable
@@ -89,44 +85,22 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
   }
 
   if (famId === 'F2') {
-    const t4X = assembledCoords ? ox + cfg.t4.x : -22;
-    const t4Z = assembledCoords ? oz + cfg.t4.z : -2.5;
-    const t4Y = assembledCoords ? M.yT4Bot + mdf / 2 : 8;
-
-    addMesh(
-      g,
-      new THREE.BoxGeometry(cfg.t4.w, mdf, cfg.t4.d),
-      mats.plat,
-      t4X,
-      t4Y,
-      t4Z,
-      {
-        fam: 'F2',
-        name: 'Escalón N1 Izq. — Tabla T4 intacta',
-        dim: '45.0 × 40.0 × 1.5 cm',
-        note: 'Primer descanso y techo del refugio bajo. Soporta 2 postes de N1 → N2.',
-        edges,
-        xray
-      },
-      pickable
-    );
-
-    const t6X = assembledCoords ? ox + cfg.t6.x : 22;
-    const t6Z = assembledCoords ? oz + cfg.t6.z : 0;
-    const t6Y = assembledCoords ? M.yT6Bot + mdf / 2 : 18;
+    const cx = assembledCoords ? ox + cfg.t6.x : 0;
+    const cz = assembledCoords ? oz + cfg.t6.z : 0;
+    const yPos = assembledCoords ? M.yT6Bot + mdf / 2 : mdf / 2;
 
     addMesh(
       g,
       new THREE.BoxGeometry(cfg.t6.w, mdf, cfg.t6.d),
       mats.plat,
-      t6X,
-      t6Y,
-      t6Z,
+      cx,
+      yPos,
+      cz,
       {
         fam: 'F2',
-        name: 'Balcón N1.5 Der. — Tabla T6 rotada',
-        dim: '35.0 × 45.0 × 1.5 cm (tu tabla 45×35)',
-        note: 'Escalonada 14 cm arriba de T4 para subir en zig-zag sin escalera. Recibe la columna rascadora larga de 60.5 cm.',
+        name: 'Escalón Nivel 1 — Tabla T6 entera',
+        dim: '45.0 × 35.0 × 1.5 cm',
+        note: 'Tu tabla de 45 × 35 cm intacta como primer escalón y descanso a 45 cm de altura.',
         edges,
         xray
       },
@@ -135,69 +109,6 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
   }
 
   if (famId === 'F3') {
-    // Cozy lower den cushion + 2 soft plush curtain walls (zero extra wood)
-    const denH = cfg.lowLeftH - 0.6;
-    const cx = assembledCoords ? ox + 24 : 0;
-    const cz = assembledCoords ? oz + 20 : 0;
-    const yFloor = assembledCoords ? M.yBaseTop : 0;
-
-    addMesh(
-      g,
-      new THREE.BoxGeometry(38, 2.5, 34),
-      mats.foam,
-      cx,
-      yFloor + 1.25,
-      cz + 1,
-      {
-        fam: 'F3',
-        name: 'Cojín Refugio Bajo',
-        dim: '38.0 × 34.0 × 2.5 cm',
-        note: 'Espuma tapizada sobre la base T1 debajo de T4 para formar un escondite acogedor.',
-        edges: false
-      },
-      pickable
-    );
-
-    // Back soft curtain
-    addMesh(
-      g,
-      new THREE.BoxGeometry(42, denH, 0.8),
-      mats.hammock,
-      assembledCoords ? ox + 22.5 : 0,
-      yFloor + denH / 2,
-      assembledCoords ? oz + 1.0 : -18,
-      {
-        fam: 'F3',
-        name: 'Cortina Trasera Refugio (Tela)',
-        dim: `42.0 × ${denH.toFixed(0)} cm`,
-        note: 'Tela peluche grapada bajo T4 y a la base T1; crea privacidad tipo cueva sin gastar madera.',
-        edges: false,
-        xray
-      },
-      pickable
-    );
-
-    // Left soft curtain
-    addMesh(
-      g,
-      new THREE.BoxGeometry(0.8, denH, 36),
-      mats.hammock,
-      assembledCoords ? ox + 1.0 : -21,
-      yFloor + denH / 2,
-      assembledCoords ? oz + 19.5 : 0,
-      {
-        fam: 'F3',
-        name: 'Cortina Lateral Izq. Refugio (Tela)',
-        dim: `36.0 × ${denH.toFixed(0)} cm`,
-        note: 'Cierra el costado izquierdo dejando abiertos frente y derecha para entrada amplia.',
-        edges: false,
-        xray
-      },
-      pickable
-    );
-  }
-
-  if (famId === 'F4') {
     const cx = assembledCoords ? ox + cfg.t2.x : 0;
     const cz = assembledCoords ? oz + cfg.t2.z : 0;
     const yPos = assembledCoords ? M.yN2Bot + mdf / 2 : mdf / 2;
@@ -210,10 +121,10 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
       yPos,
       cz,
       {
-        fam: 'F4',
-        name: 'Plataforma Central N2 — Tabla T2 intacta',
+        fam: 'F3',
+        name: 'Plataforma Central N2 — Tabla T2 entera',
         dim: '64.5 × 41.4 × 1.5 cm',
-        note: 'Puente estructural principal alineado sobre la base T1. Se ancla también a la pared trasera.',
+        note: 'Tu tabla de 64.5 × 41.4 cm alineada sobre la base T1. Apoya sobre los 2 rascadores largos de 72 cm a la derecha y se ancla atrás a la pared.',
         edges,
         xray
       },
@@ -229,10 +140,10 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
         yPos + mdf / 2 + 2.5,
         cz - cfg.t2.d / 2 + 0.6,
         {
-          fam: 'F4',
+          fam: 'F3',
           name: `Anclaje a Pared N2 #${idx + 1}`,
           dim: 'Escuadra L + chazo 1/4"',
-          note: 'Segundo anclaje a pared a 85 cm de altura: elimina cualquier balanceo incluso con 3 gatos saltando.',
+          note: 'Segundo anclaje a pared a 85 cm para rigidez total con 2–3 gatos.',
           pickable: true
         },
         pickable
@@ -240,143 +151,98 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     });
   }
 
-  if (famId === 'F5') {
-    const cx = assembledCoords ? ox + cfg.t7.x : 0;
-    const cz = assembledCoords ? oz + cfg.t7.z : 0;
-    const yPos = assembledCoords ? M.yN3Bot + mdf / 2 : mdf / 2;
+  if (famId === 'F4') {
+    const cx = assembledCoords ? ox + cfg.t3.x : 0;
+    const cz = assembledCoords ? oz + cfg.t3.z : 0;
+    const yPos = assembledCoords ? M.yT3Bot + mdf / 2 : mdf / 2;
 
     addMesh(
       g,
-      new THREE.BoxGeometry(cfg.t7.w, mdf, cfg.t7.d),
+      new THREE.BoxGeometry(cfg.t3.w, mdf, cfg.t3.d),
+      mats.bed,
+      cx,
+      yPos,
+      cz,
+      {
+        fam: 'F4',
+        name: 'Plataforma Amplia N2.5 — Tabla T3 entera',
+        dim: '50.0 × 45.0 × 1.5 cm',
+        note: 'Tu tabla de 50 × 45 cm sin cortar ni calar. Descanso amplio alineado sobre los 2 ejes derechos.',
+        edges,
+        xray
+      },
+      pickable
+    );
+  }
+
+  if (famId === 'F5') {
+    const cx = assembledCoords ? ox + cfg.t4.x : 0;
+    const cz = assembledCoords ? oz + cfg.t4.z : 0;
+    const yPos = assembledCoords ? M.yT4Bot + mdf / 2 : mdf / 2;
+
+    addMesh(
+      g,
+      new THREE.BoxGeometry(cfg.t4.w, mdf, cfg.t4.d),
       mats.bed,
       cx,
       yPos,
       cz,
       {
         fam: 'F5',
-        name: 'Litera / Mirador N3 — Tabla T7 rotada',
-        dim: '36.7 × 41.2 × 1.5 cm (tu tabla 41.2×36.7)',
-        note: 'Al mismo nivel del domo acrílico (121 cm). Deja libre toda la zona derecha (23.5 × 41 cm) junto a los 2 postes izquierdos.',
+        name: 'Mirador N3 Izq. — Tabla T4 entera',
+        dim: '45.0 × 40.0 × 1.5 cm',
+        note: 'Tu primera tabla de 45 × 40 cm a 122 cm de altura, con 38 cm libres hasta la cama superior.',
         edges,
         xray
-      },
-      pickable
-    );
-
-    // Cushion placed cleanly to the right of the left posts
-    addMesh(
-      g,
-      new THREE.BoxGeometry(22.0, 2.0, 36.0),
-      mats.foam,
-      cx + 6.5,
-      yPos + mdf / 2 + 1.0,
-      cz,
-      {
-        fam: 'F5',
-        name: 'Cojín Acolchado Litera N3',
-        dim: '22.0 × 36.0 × 2.0 cm',
-        note: 'Colchoneta cómoda al lado de los postes para dormir mirando hacia la habitación.',
-        edges: false
       },
       pickable
     );
   }
 
   if (famId === 'F6') {
-    // 1. Top Throne XL (T5: 45 x 40 cm)
-    const trono = new THREE.Group();
+    const t5X = assembledCoords ? ox + cfg.t5.x : -26;
+    const t5Z = assembledCoords ? oz + cfg.t5.z : 0;
+    const t5Y = assembledCoords ? M.yT5Bot + mdf / 2 : mdf / 2;
+
     addMesh(
-      trono,
+      g,
       new THREE.BoxGeometry(cfg.t5.w, mdf, cfg.t5.d),
       mats.bed,
-      0,
-      mdf / 2,
-      0,
+      t5X,
+      t5Y,
+      t5Z,
       {
         fam: 'F6',
-        name: 'Trono Superior XL — Tabla T5 intacta',
+        name: 'Cama Superior Izq. — Tabla T5 entera',
         dim: '45.0 × 40.0 × 1.5 cm',
-        note: 'La cama más alta (161 cm) y espaciosa: caben hasta 2 gatos juntos. Apoyada sobre 2 postes alineados con T7.',
+        note: 'Tu segunda tabla de 45 × 40 cm en el punto más alto (161.5 cm). Fijar con 3 tornillos en triángulo.',
         edges,
         xray
       },
       pickable
     );
 
+    const t7X = assembledCoords ? ox + cfg.t7.x : 25;
+    const t7Z = assembledCoords ? oz + cfg.t7.z : 0;
+    const t7Y = assembledCoords ? M.yT7Bot + mdf / 2 : mdf / 2;
+
     addMesh(
-      trono,
-      new THREE.BoxGeometry(cfg.t5.w - 3.0, 2.5, cfg.t5.d - 3.0),
-      mats.foam,
-      0,
-      mdf + 1.25,
-      0,
+      g,
+      new THREE.BoxGeometry(cfg.t7.w, mdf, cfg.t7.d),
+      mats.bed,
+      t7X,
+      t7Y,
+      t7Z,
       {
         fam: 'F6',
-        name: 'Espuma Acolchada Trono XL',
-        dim: '42.0 × 37.0 × 2.5 cm',
-        note: 'Espuma gruesa de 2.5 cm tapizada en peluche suave.',
-        edges: false
-      },
-      pickable
-    );
-
-    // 2. Acrylic Dome Module (T3: 50 x 45 cm)
-    const domeMod = new THREE.Group();
-    const holeOffX = cfg.domeCenterX - cfg.t3.x; // +1.0 cm
-    const holeOffZ = cfg.domeCenterZ - cfg.t3.z; // 0.0 cm
-
-    const boardGeo = createBoardWithCircularCutout(
-      cfg.t3.w,
-      cfg.t3.d,
-      mdf,
-      cfg.domeInnerDiam / 2,
-      5.5,
-      holeOffX,
-      holeOffZ
-    );
-    addMesh(
-      domeMod,
-      boardGeo,
-      mats.plat,
-      0,
-      mdf / 2,
-      0,
-      {
-        fam: 'F6',
-        name: 'Tablero Soporte Domo — Tabla T3 (calado Ø 32)',
-        dim: '50.0 × 45.0 × 1.5 cm (único calado circular)',
-        note: 'Tu tabla de 50 × 45 cm deja márgenes súper sólidos (6.5–10 cm) alrededor del calado Ø 32 cm. Apoyada en 3 postes en triángulo.',
+        name: 'Cama Superior Der. — Tabla T7 entera',
+        dim: '41.2 × 36.7 × 1.5 cm',
+        note: 'Tu tabla de 41.2 × 36.7 cm como segunda cama alta independiente (154.5 cm).',
         edges,
         xray
       },
       pickable
     );
-
-    const domeMeta = {
-      fam: 'F6',
-      name: 'Cama Domo de Acrílico Transparente',
-      dim: `Ø ${cfg.domeInnerDiam} cm int · Ø ${cfg.domeFlangeDiam} cm pestaña · Prof. ${cfg.domeDepth} cm`,
-      note: 'Semiesfera acrílica transparente empotrada en T3 y atornillada con 6 tornillos metálicos. Deja 20 cm libres por debajo.'
-    };
-    const acrylicDome = createAcrylicDomeGroup(
-      cfg.domeInnerDiam,
-      cfg.domeFlangeDiam,
-      cfg.domeDepth,
-      mats,
-      domeMeta,
-      pickable
-    );
-    acrylicDome.position.set(holeOffX, mdf, holeOffZ);
-    domeMod.add(acrylicDome);
-
-    if (assembledCoords) {
-      trono.position.set(ox + cfg.t5.x, M.yN4Bot, oz + cfg.t5.z);
-      domeMod.position.set(ox + cfg.t3.x, M.yN3Bot, oz + cfg.t3.z);
-    } else {
-      trono.position.set(-29, 0, 0);
-      domeMod.position.set(25, cfg.domeDepth + 1, 0);
-    }
-    g.add(trono, domeMod);
   }
 
   if (famId === 'F7') {
@@ -424,11 +290,10 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
     };
 
     if (assembledCoords) {
-      // Heavy tubes Ø 9.0 / 7.2 (from 150.5 & 152.0 cm)
+      // 1-2. Base -> T6 left (2 × 32.0 cm, Ø 9.0)
       [
-        [8, 8, 'Poste Base→T4 Tras. Izq.'],
-        [8, 33, 'Poste Base→T4 Front. Izq.'],
-        [38, 8, 'Poste Base→T4 Tras. Der.']
+        [10, 11, 'Poste Bajo Izq. Tras. (T1→T6)'],
+        [10, 32, 'Poste Bajo Izq. Front. (T1→T6)']
       ].forEach(([px, pz, lbl]) => {
         makePost(
           cfg.lowLeftH,
@@ -438,145 +303,118 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
           M.yBaseTop,
           oz + pz,
           lbl,
-          'Sale de tus tubos gruesos Ø 9.0 cm (pared 9 mm).'
+          'Sale de tus tubos gruesos Ø 9.0 cm (150.5 y 152.0 cm).'
         );
       });
 
+      // 3-4. Base -> T2 right LONG SCRATCHING COLUMNS (2 × 72.0 cm, Ø 9.0)
       [
-        [57, 8, 'Poste Base→T6 Tras.'],
-        [57, 33, 'Poste Base→T6 Front.']
+        [55, 11, 'Poste Rascador Largo Tras. (T1→T2)'],
+        [55, 32, 'Poste Rascador Largo Front. (T1→T2)']
       ].forEach(([px, pz, lbl]) => {
         makePost(
-          cfg.lowRightH,
+          M.longRightH,
           cfg.diamHeavy,
           7.2,
           ox + px,
           M.yBaseTop,
           oz + pz,
           lbl,
-          'Sale del tubo 150.5 cm (Ø 9.0 cm).'
+          'Rascador largo de 72 cm continuo desde la base (tubos Ø 9.0 cm, pared 9 mm).'
         );
       });
 
+      // 5-6. T6 -> T2 left (2 × 38.5 cm, Ø 8.3)
       [
-        [57, 8, 'Poste T6→T2 Tras.'],
-        [57, 33, 'Poste T6→T2 Front.']
-      ].forEach(([px, pz, lbl]) => {
-        makePost(
-          M.midRightH,
-          cfg.diamHeavy,
-          7.2,
-          ox + px,
-          M.yT6Top,
-          oz + pz,
-          lbl,
-          'Alineado sobre los postes de T6 con espárrago 5/16".',
-          true
-        );
-      });
-
-      // Long 60.5 cm scratching column T6 -> T3 Dome
-      makePost(
-        M.longPostH,
-        cfg.diamHeavy,
-        7.2,
-        ox + 78,
-        M.yT6Top,
-        oz + 7,
-        'Columna Rascadora Larga (T6 → Domo)',
-        'Sale del tubo 152.0 cm (Ø 9.0 cm): rascador vertical de 60.5 cm para estiramiento completo + 3er apoyo del domo.'
-      );
-
-      // Medium tubes Ø 8.3 / 7.0 (from 3 × 99.5 cm)
-      [
-        [8, 8, 'Poste T4→T2 Tras.'],
-        [8, 33, 'Poste T4→T2 Front.']
+        [10, 11, 'Poste Medio Izq. Tras. (T6→T2)'],
+        [10, 32, 'Poste Medio Izq. Front. (T6→T2)']
       ].forEach(([px, pz, lbl]) => {
         makePost(
           M.midLeftH,
           cfg.diamMid,
           7.0,
           ox + px,
-          M.yT4Top,
+          M.yT6Top,
           oz + pz,
           lbl,
-          'Sale del Tubo 99.5 cm #1 (Ø 8.3 cm, pared 6.5 mm).',
+          'Sale del Tubo 99.5 cm #1 (Ø 8.3 cm). Alineado con espárrago 5/16".',
           true
         );
       });
 
+      // 7-8. T2 -> T3 right (2 × 30.5 cm, Ø 8.3)
       [
-        [5, 8, 'Poste T2→Litera T7 Tras.'],
-        [5, 33, 'Poste T2→Litera T7 Front.']
+        [55, 11, 'Poste Der. Tras. (T2→T3)'],
+        [55, 32, 'Poste Der. Front. (T2→T3)']
       ].forEach(([px, pz, lbl]) => {
         makePost(
-          cfg.n3PostH,
+          cfg.n25RightH,
           cfg.diamMid,
           7.0,
           ox + px,
           M.yN2Top,
           oz + pz,
           lbl,
-          'Sale del Tubo 99.5 cm #2 (Ø 8.3 cm).'
-        );
-      });
-
-      [
-        [39, 8, 'Poste Domo Tras. Izq.'],
-        [39, 34, 'Poste Domo Front. Izq.']
-      ].forEach(([px, pz, lbl]) => {
-        makePost(
-          cfg.n3PostH,
-          cfg.diamMid,
-          7.0,
-          ox + px,
-          M.yN2Top,
-          oz + pz,
-          lbl,
-          'Sale del Tubo 99.5 cm #3 (Ø 8.3 cm): soporte izquierdo del domo.'
-        );
-      });
-
-      // Top light tube Ø 8.5 / 7.5 (from 148.0 cm)
-      [
-        [5, 8, 'Poste Trono N4 Tras.'],
-        [5, 33, 'Poste Trono N4 Front.']
-      ].forEach(([px, pz, lbl]) => {
-        makePost(
-          cfg.n4PostH,
-          cfg.diamTop,
-          7.5,
-          ox + px,
-          M.yN3Top,
-          oz + pz,
-          lbl,
-          'Sale de tu tubo 148.0 cm (Ø 8.5 cm) — te sobran 71 cm intactos.',
+          'Sale del Tubo 99.5 cm #2 (Ø 8.3 cm). Alineado sobre las columnas de 72 cm.',
           true
         );
       });
+
+      // 9. T2 -> T4 left central (1 × 35.5 cm, Ø 8.3)
+      makePost(
+        cfg.n3LeftH,
+        cfg.diamMid,
+        7.0,
+        ox + cfg.t4.x,
+        M.yN2Top,
+        oz + cfg.t4.z,
+        'Poste Mirador Izq. (T2→T4)',
+        'Sale del Tubo 99.5 cm #2 (Ø 8.3 cm). Centrado bajo T4.'
+      );
+
+      // 10. T4 -> T5 top left (1 × 38.0 cm, Ø 8.5)
+      makePost(
+        cfg.topLeftH,
+        cfg.diamTop,
+        7.5,
+        ox + cfg.t5.x,
+        M.yT4Top,
+        oz + cfg.t5.z,
+        'Poste Cama Alta Izq. (T4→T5)',
+        'Sale de tu tubo 148.0 cm (Ø 8.5 cm). Alineado con espárrago sobre el poste de T4.',
+        true
+      );
+
+      // 11. T3 -> T7 top right (1 × 36.0 cm, Ø 8.5)
+      makePost(
+        cfg.topRightH,
+        cfg.diamTop,
+        7.5,
+        ox + cfg.t7.x,
+        M.yT3Top,
+        oz + cfg.t7.z,
+        'Poste Cama Alta Der. (T3→T7)',
+        'Sale de tu tubo 148.0 cm (Ø 8.5 cm). Quedan 74 cm de tubo sobrantes.'
+      );
     } else {
-      // Catalog view: grouped cleanly by your 3 real tube diameters
-      const row1 = [
-        [cfg.lowLeftH, '32 cm (×3)'],
+      // Catalog view: 11 posts grouped cleanly by real diameter
+      const heavy = [
         [cfg.lowLeftH, '32 cm'],
         [cfg.lowLeftH, '32 cm'],
-        [cfg.lowRightH, '46 cm'],
-        [cfg.lowRightH, '46 cm'],
-        [M.midRightH, `${M.midRightH.toFixed(1)} cm`],
-        [M.midRightH, `${M.midRightH.toFixed(1)} cm`],
-        [M.longPostH, `${M.longPostH.toFixed(1)} cm (Largo)`]
+        [M.longRightH, `${M.longRightH.toFixed(0)} cm (Largo)`],
+        [M.longRightH, `${M.longRightH.toFixed(0)} cm (Largo)`]
       ];
-      row1.forEach(([h, lbl], i) => {
-        makePost(h, cfg.diamHeavy, 7.2, -38.5 + i * 11, 0, 16, `Ø 9.0 — ${lbl}`, 'De tubos 150.5 y 152.0 cm.');
+      heavy.forEach(([h, lbl], i) => {
+        makePost(h, cfg.diamHeavy, 7.2, -21 + i * 14, 0, 16, `Ø 9.0 — ${lbl}`, 'De tubos 150.5 y 152.0 cm.');
       });
 
-      const row2 = [M.midLeftH, M.midLeftH, cfg.n3PostH, cfg.n3PostH, cfg.n3PostH, cfg.n3PostH];
-      row2.forEach((h, i) => {
-        makePost(h, cfg.diamMid, 7.0, -27.5 + i * 11, 0, -2, `Ø 8.3 — ${h.toFixed(1)} cm`, 'De los 3 tubos de 99.5 cm.');
+      const mid = [M.midLeftH, M.midLeftH, cfg.n25RightH, cfg.n25RightH, cfg.n3LeftH];
+      mid.forEach((h, i) => {
+        makePost(h, cfg.diamMid, 7.0, -24 + i * 12, 0, -2, `Ø 8.3 — ${h.toFixed(1)} cm`, 'De 2 tubos de 99.5 cm (el 3ro queda entero).');
       });
 
-      [cfg.n4PostH, cfg.n4PostH].forEach((h, i) => {
-        makePost(h, cfg.diamTop, 7.5, -7 + i * 14, 0, -18, `Ø 8.5 — ${h.toFixed(1)} cm`, 'Del tubo 148.0 cm (sobran 71 cm).');
+      [cfg.topLeftH, cfg.topRightH].forEach((h, i) => {
+        makePost(h, cfg.diamTop, 7.5, -7 + i * 14, 0, -18, `Ø 8.5 — ${h.toFixed(0)} cm`, 'Del tubo 148.0 cm (sobran 74 cm).');
       });
     }
   }
@@ -589,8 +427,8 @@ export function buildV3FamilyGroup(famId, mats, M, pickable, assembledCoords) {
  */
 export function addV3AssembledDimensions(dimsGroup, M) {
   const { cfg } = M;
-  const xMin = cfg.originX - 5;
-  const xMax = cfg.originX + 84;
+  const xMin = cfg.originX - 10.5;
+  const xMax = cfg.originX + 86;
   const zMin = cfg.originZ;
   const zMax = cfg.originZ + 45;
 
@@ -599,5 +437,5 @@ export function addV3AssembledDimensions(dimsGroup, M) {
   addDimensionLine(dimsGroup, [xMax + 10, 1, zMin], [xMax + 10, 1, zMax], 'Fondo 45 cm', 0xf59e0b);
   addDimensionLine(dimsGroup, [xMax + 10, 0, zMin - 6], [xMax + 10, M.totalH, zMin - 6], `H = ${M.totalH.toFixed(0)} cm`, 0x34d399);
   addDimensionLine(dimsGroup, [xMin - 9, 0, zMin], [xMin - 9, M.yN2Top, zMin], `N2 ${M.yN2Top.toFixed(0)} cm`);
-  addDimensionLine(dimsGroup, [xMin - 9, M.yN2Top, zMin], [xMin - 9, M.yN3Top, zMin], `N3 ${M.yN3Top.toFixed(0)} cm`, 0xa78bfa);
+  addDimensionLine(dimsGroup, [xMin - 9, M.yN2Top, zMin], [xMin - 9, M.yT4Top, zMin], `N3 ${M.yT4Top.toFixed(0)} cm`, 0xf59e0b);
 }

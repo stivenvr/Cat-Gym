@@ -862,12 +862,12 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
     const footprints = isV3
       ? {
           F1: { w: 74, d: 56 },
-          F2: { w: 94, d: 56 },
-          F3: { w: 54, d: 48 },
-          F4: { w: 74, d: 52 },
-          F5: { w: 48, d: 52 },
-          F6: { w: 108, d: 56 },
-          F7: { w: 94, d: 56 }
+          F2: { w: 54, d: 46 },
+          F3: { w: 74, d: 52 },
+          F4: { w: 60, d: 56 },
+          F5: { w: 54, d: 50 },
+          F6: { w: 98, d: 50 },
+          F7: { w: 72, d: 56 }
         }
       : {
           F1: { w: cfg.width + 8, d: D + 14 },
@@ -932,19 +932,18 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
           if (fid === 'F1') {
             addDimensionLine(dimsGroup, [cx - 32.5, 1, zFront], [cx + 32.5, 1, zFront], 'T1: 65 × 45 cm', 0x34d399);
           } else if (fid === 'F2') {
-            addDimensionLine(dimsGroup, [cx - 44.5, 9, zFront], [cx + 0.5, 9, zFront], 'T4: 45×40');
-            addDimensionLine(dimsGroup, [cx + 4.5, 19, zFront], [cx + 39.5, 19, zFront], 'T6: 35×45', 0xf59e0b);
+            addDimensionLine(dimsGroup, [cx - 22.5, 1, zFront], [cx + 22.5, 1, zFront], 'T6: 45 × 35 cm');
           } else if (fid === 'F3') {
-            addDimensionLine(dimsGroup, [cx - 19, 1, zFront], [cx + 19, 1, zFront], 'Refugio 45×40×32', 0x34d399);
+            addDimensionLine(dimsGroup, [cx - 32.25, 1, zFront], [cx + 32.25, 1, zFront], 'T2: 64.5 × 41.4 cm', 0x34d399);
           } else if (fid === 'F4') {
-            addDimensionLine(dimsGroup, [cx - 32.25, 1, zFront], [cx + 32.25, 1, zFront], 'T2: 64.5 × 41.4 cm');
+            addDimensionLine(dimsGroup, [cx - 25, 1, zFront], [cx + 25, 1, zFront], 'T3: 50 × 45 cm', 0xf59e0b);
           } else if (fid === 'F5') {
-            addDimensionLine(dimsGroup, [cx - 18.35, 1, zFront], [cx + 18.35, 1, zFront], 'T7: 36.7 × 41.2 cm', 0xf59e0b);
+            addDimensionLine(dimsGroup, [cx - 22.5, 1, zFront], [cx + 22.5, 1, zFront], 'T4: 45 × 40 cm');
           } else if (fid === 'F6') {
-            addDimensionLine(dimsGroup, [cx - 51.5, 1, zFront], [cx - 6.5, 1, zFront], 'T5 Trono 45×40');
-            addDimensionLine(dimsGroup, [cx, 18, zFront], [cx + 50, 18, zFront], 'T3 Domo 50×45 (Ø32)', 0xa78bfa);
+            addDimensionLine(dimsGroup, [cx - 48.5, 1, zFront], [cx - 3.5, 1, zFront], 'T5: 45 × 40 cm');
+            addDimensionLine(dimsGroup, [cx + 4.4, 1, zFront], [cx + 45.6, 1, zFront], 'T7: 41.2 × 36.7 cm', 0xf59e0b);
           } else if (fid === 'F7') {
-            addDimensionLine(dimsGroup, [cx - 38.5, 1, zFront], [cx + 38.5, 1, zFront], '16 postes (Ø 9.0 / 8.3 / 8.5)', 0x34d399);
+            addDimensionLine(dimsGroup, [cx - 24, 1, zFront], [cx + 24, 1, zFront], '11 postes (Ø 9.0 / 8.3 / 8.5)', 0x34d399);
           }
         } else {
           const hw = cfg.width / 2;
