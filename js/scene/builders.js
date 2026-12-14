@@ -3,10 +3,12 @@ import {
   addMesh,
   createArchWallGeometry,
   createPortholeWallGeometry,
+  createBoardWithHoles,
   createBoardWithCircularCutout,
   createAcrylicDomeGroup,
   createHammockGeometry,
   createLabelSprite,
+  addStopPin,
   addOriginTag,
   addDimensionLine
 } from './primitives.js';
@@ -173,20 +175,31 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     const xR = ox + cfg.width - cfg.platRightW / 2;
     const zR = 0;
 
+    const rHoleLeft = cfg.diamLeft / 2 + 0.15;
+    const rHoleRight = cfg.diamRight / 2 + 0.15;
+    const leftHoles = cfg.axesZ.map((az) => ({
+      x: cfg.axesX[0] - cfg.platLeftW / 2,
+      z: az - cfg.platLeftD / 2,
+      r: rHoleLeft
+    }));
+    const rightHoles = cfg.axesZ.map((az) => ({
+      x: cfg.axesX[1] - (cfg.width - cfg.platRightW / 2),
+      z: az - D / 2,
+      r: rHoleRight
+    }));
+
     addMesh(
       g,
-      new THREE.BoxGeometry(cfg.platLeftW, mdf, cfg.platLeftD),
+      createBoardWithHoles(cfg.platLeftW, cfg.platLeftD, mdf, leftHoles),
       resolveMat(mats, mats.plat, 'reused'),
       xL,
       yBase + mdf / 2,
       zL,
       {
         fam: 'F2',
-        name: isV2 ? 'Plataforma Izquierda N1 [DE TU T6]' : 'Plataforma Izquierda N1 [DE TU T3]',
-        dim: `${cfg.platLeftW}.0 × ${cfg.platLeftD}.0 × 1.5 cm`,
-        note: isV2
-          ? 'Sale de cortar tu tabla T6 (45×35) en 22×45 cm; el sobrante (13×45) sirve para el borde trasero de la cama superior.'
-          : 'Sale de tu tabla T3 (50×45), de la cual también salen la rampa de escalera y los 4 peldaños.',
+        name: isV2 ? 'Plat. Izq. N1 Flotante [DE TU T6]' : 'Plat. Izq. N1 Flotante [DE TU T3]',
+        dim: `${cfg.platLeftW}.0 × ${cfg.platLeftD}.0 × 1.5 cm (2 huecos Ø9.2)`,
+        note: 'Atraviesan los 2 tubos izquierdos continuos (sin espárragos) y apoya sobre 2 pasadores horizontales ocultos 1/4".',
         edges,
         xray
       },
@@ -195,21 +208,28 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
 
     addMesh(
       g,
-      new THREE.BoxGeometry(cfg.platRightW, mdf, D),
+      createBoardWithHoles(cfg.platRightW, D, mdf, rightHoles),
       resolveMat(mats, mats.plat, 'new_mdf'),
       xR,
       yBase + mdf / 2,
       zR,
       {
         fam: 'F2',
-        name: 'Plataforma Derecha / Balcón N1 [MDF NUEVO]',
-        dim: `${cfg.platRightW}.0 × ${D}.0 × 1.5 cm`,
-        note: `Pieza de retal MDF nuevo. Sobresale ${M.balconyFree} cm al frente para arrancar la escalera.`,
+        name: 'Balcón Der. N1 Flotante [MDF NUEVO]',
+        dim: `${cfg.platRightW}.0 × ${D}.0 × 1.5 cm (2 huecos Ø8.5)`,
+        note: `Pieza de retal MDF nuevo atravesada por los 2 tubos derechos (el trasero de 99.5 cm sigue entero hasta arriba!).`,
         edges,
         xray
       },
       pickable
     );
+
+    if (assembledCoords) {
+      cfg.axesZ.forEach((az) => {
+        addStopPin(g, ox + cfg.axesX[0], yBase, oz + az, cfg.diamLeft, mats, 'F2');
+        addStopPin(g, ox + cfg.axesX[1], yBase, oz + az, cfg.diamRight, mats, 'F2');
+      });
+    }
 
     if (mats.isOrigin) {
       addOriginTag(g, xL, yBase + mdf + 3.2, zL + 10, isV2 ? 'de T6' : 'de T3', 'reused');
@@ -335,26 +355,35 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       pickable
     );
 
-    // Right half: User's T5 (45.0 × 40.0 cm)
+    // Right half: User's T5 (45.0 × 40.0 cm) with 1 pass-through hole for the WHOLE 99.5 cm rear-right tube
+    const t5Hole = [
+      {
+        x: ox + cfg.axesX[1] - halfW,
+        z: cfg.axesZ[0] - cfg.centralDepth / 2,
+        r: cfg.diamRight / 2 + 0.15
+      }
+    ];
     addMesh(
       g,
-      new THREE.BoxGeometry(45.0 - 0.12, mdf, cfg.centralDepth),
+      createBoardWithHoles(45.0 - 0.12, cfg.centralDepth, mdf, t5Hole),
       resolveMat(mats, mats.plat, 'reused'),
       halfW,
       yPos,
       zPos,
       {
         fam: 'F4',
-        name: 'Plataforma Central Der. [TU TABLA T5]',
-        dim: '45.0 × 40.0 × 1.5 cm (0 cortes)',
-        note: isV2
-          ? 'Tu segunda tabla de 45×40 cm intacta. Sostiene los 3 postes gruesos del domo acrílico y recibe la escalera.'
-          : 'Tu segunda tabla de 45×40 cm intacta. Sostiene el poste derecho y recibe la escalera.',
+        name: 'Plataforma Central Der. [TU TABLA T5] (1 hueco)',
+        dim: '45.0 × 40.0 × 1.5 cm · 1 hueco Ø8.5',
+        note: 'La atraviesa el tubo entero de 99.5 cm (con pasador tope oculto debajo) para seguir subiendo hasta la parte superior derecha.',
         edges,
         xray
       },
       pickable
     );
+
+    if (assembledCoords) {
+      addStopPin(g, ox + cfg.axesX[1], M.yN2Bot, oz + cfg.axesZ[0], cfg.diamRight, mats, 'F4');
+    }
 
     if (mats.isOrigin) {
       addOriginTag(g, -halfW - 14, yPos + 3.2, zPos + 16, 'T4', 'reused');
@@ -823,6 +852,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
       const rPost = diam / 2;
       const oKey = tubeOriginKey(diam);
       const pG = new THREE.Group();
+      const dim = `Ø ${diam.toFixed(1)} ext / ${intDiam.toFixed(1)} int × ${h.toFixed(1)} cm`;
       addMesh(
         pG,
         new THREE.CylinderGeometry(rPost, rPost, h, 24),
@@ -833,7 +863,7 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
         {
           fam: 'F7',
           name: label,
-          dim: `Ø ${diam.toFixed(1)} ext / ${intDiam.toFixed(1)} int × ${h}.0 cm`,
+          dim,
           note,
           edges,
           xray
@@ -868,127 +898,100 @@ function buildFamilyGroup(famId, state, mats, M, pickable, assembledCoords) {
     };
 
     if (assembledCoords) {
-      cfg.axesX.forEach((ax, ix) => {
-        cfg.axesZ.forEach((az, iz) => {
-          const id = ix * 2 + iz + 1;
-          makePost(
-            cfg.lowPostH,
-            cfg.diamLow,
-            7.2,
-            ox + ax,
-            M.yBaseTop,
-            oz + az,
-            `Poste Bajo #${id} [Tubo 150.5 cm]`,
-            'Sale de tu tubo grueso Ø 9.0 cm (pared 9 mm).',
-            false,
-            iz === 1
-          );
-          makePost(
-            state.midPostH,
-            cfg.diamMid,
-            7.0,
-            ox + ax,
-            M.yN1Top,
-            oz + az,
-            `Poste Medio #${id} [Tubos 99.5 cm]`,
-            'Sale de tus tubos Ø 8.3 cm (pared 6.5 mm). Alineado con espárrago doble rosca.',
-            true,
-            iz === 1
-          );
-        });
+      // 1-2. Left continuous pass-through tubes (Base -> N1 -> N2, Ø 9.0 from Tubo 150.5 cm)
+      cfg.axesZ.forEach((az, iz) => {
+        makePost(
+          M.baseToN2H,
+          cfg.diamLeft,
+          7.2,
+          ox + cfg.axesX[0],
+          M.yBaseTop,
+          oz + az,
+          `Tubo Pasante Izq. #${iz + 1} [Tubo 150.5 cm]`,
+          'Sube en una sola pieza desde la base atravesando Plat. Izq. N1 hasta sostener T4.',
+          false,
+          iz === 1
+        );
       });
 
+      // 3. Rear-Right WHOLE UNCUT 99.5 cm tube (Base -> N1 -> N2 -> Top Right Bed/Dome!)
+      makePost(
+        cfg.rightWholeTubeH,
+        cfg.diamRight,
+        7.0,
+        ox + cfg.axesX[1],
+        M.yBaseTop,
+        oz + cfg.axesZ[0],
+        isV2
+          ? 'Tubo 99.5 cm ENTERO (Base → Domo T3)'
+          : 'Tubo 99.5 cm ENTERO (Base → Cama T6)',
+        '0 cortes. Atraviesa Balcón N1 y Plataforma T5 con pasadores tope ocultos y remata sosteniendo la parte superior derecha.',
+        false,
+        true
+      );
+
+      // 4. Front-Right pass-through tube (Base -> N1 -> N2, Ø 8.3 from Tubo 99.5 #2)
+      makePost(
+        M.baseToN2H,
+        cfg.diamRight,
+        7.0,
+        ox + cfg.axesX[1],
+        M.yBaseTop,
+        oz + cfg.axesZ[1],
+        'Tubo Pasante Der-Frente [Tubo 99.5 #2]',
+        '1 solo corte. Atraviesa Balcón N1 y termina bajo T5 para despejar la llegada de la escalera.',
+        false,
+        true
+      );
+
+      // 5. Top post over Cave -> T7 bed
       makePost(
         cfg.topPostH,
         cfg.diamTop,
-        7.5,
+        isV2 ? 7.0 : 7.5,
         ox + cfg.caveX,
         M.yCaveTop,
         oz + cfg.caveZ,
-        'Poste Alto Izq. [Tubo 148.0 cm]',
-        'Sale de tu tubo Ø 8.5 cm. Sostiene la cama T7 sobre la cueva.',
+        isV2 ? 'Poste Alto Izq. [Tubo 99.5 #3]' : 'Poste Alto Izq. [Tubo 148.0 cm]',
+        isV2
+          ? 'Sale del sobrante del Tubo 99.5 #3 junto con los 2 postes izquierdos del domo.'
+          : 'Sale de tu tubo Ø 8.5 cm (sobran 108 cm). Sostiene la cama T7 sobre la cueva.',
         false,
         true
       );
 
       if (isV2) {
-        cfg.domePosts.forEach((dp, idx) => {
+        // 6-7. Two left dome posts (from Tubo 99.5 #3)
+        cfg.domeLeftPosts.forEach((dp, idx) => {
           makePost(
-            cfg.domePostH,
-            cfg.diamDome,
-            7.2,
+            M.domeLeftPostH,
+            cfg.diamRight,
+            7.0,
             ox + dp.x,
             M.yN2Top,
             oz + dp.z,
-            `${dp.label} [Tubo 152.0 cm]`,
-            'Sale de tu 2do tubo grueso Ø 9.0 cm (pared 9 mm): soporte triangular rígido para tu tabla T3 con domo.',
+            `${dp.label} [Tubo 99.5 #3]`,
+            'Junto con el tubo entero de 99.5 cm a la derecha forma el triángulo rígido que sostiene el domo T3.',
             false,
-            idx === 2
+            idx === 1
           );
         });
-      } else {
-        makePost(
-          cfg.topPostH,
-          cfg.diamTop,
-          7.5,
-          ox + cfg.bedRightX,
-          M.yN2Top,
-          oz + cfg.bedRightZ,
-          'Poste Alto Der. [Tubo 148.0 cm]',
-          'Sale de tu tubo Ø 8.5 cm. Sostiene la cama derecha T6.',
-          false,
-          true
-        );
       }
     } else {
-      const sp = 13.5;
-      for (let i = 0; i < 4; i++) {
-        makePost(
-          cfg.lowPostH,
-          cfg.diamLow,
-          7.2,
-          -sp * 1.5 + i * sp * 0.78,
-          0,
-          16,
-          `Poste Bajo #${i + 1} (Ø 9.0)`,
-          '4 × 30 cm del tubo 150.5 cm.',
-          false,
-          i === 0
-        );
-      }
-      for (let i = 0; i < 4; i++) {
-        makePost(
-          state.midPostH,
-          cfg.diamMid,
-          7.0,
-          -sp * 1.5 + i * sp * 0.78,
-          0,
-          0,
-          `Poste Medio #${i + 1} (Ø 8.3)`,
-          `4 × ${state.midPostH} cm de 2 tubos de 99.5 cm.`,
-          true,
-          i === 0
-        );
-      }
+      const sp = 14;
+      // Left 2 pass-through tubes (Ø 9.0)
+      makePost(M.baseToN2H, cfg.diamLeft, 7.2, -sp * 1.6, 0, 14, 'Pasante Izq. #1 (Ø 9.0)', 'De tubo 150.5 cm.', false, true);
+      makePost(M.baseToN2H, cfg.diamLeft, 7.2, -sp * 0.7, 0, 14, 'Pasante Izq. #2 (Ø 9.0)', 'De tubo 150.5 cm.', false, false);
+      // Rear-Right WHOLE 99.5 cm + Front-Right pass-through (Ø 8.3)
+      makePost(cfg.rightWholeTubeH, cfg.diamRight, 7.0, sp * 0.4, 0, 14, 'Tubo 99.5 ENTERO (Ø 8.3)', '0 cortes (Base → Arriba).', false, true);
+      makePost(M.baseToN2H, cfg.diamRight, 7.0, sp * 1.4, 0, 14, 'Pasante Der-Frente (Ø 8.3)', '1 corte del tubo 99.5 #2.', false, false);
+
       if (isV2) {
-        for (let i = 0; i < 3; i++) {
-          makePost(
-            cfg.domePostH,
-            cfg.diamDome,
-            7.2,
-            -sp * 1.15 + i * sp * 0.78,
-            0,
-            -16,
-            `Poste Domo #${i + 1} (Ø 9.0)`,
-            '3 × 36 cm del tubo 152.0 cm.',
-            false,
-            i === 0
-          );
-        }
-        makePost(cfg.topPostH, cfg.diamTop, 7.5, sp * 1.35, 0, -16, 'Poste Alto (Ø 8.5)', '1 × 38 cm del tubo 148.0 cm.', false, true);
+        makePost(M.domeLeftPostH, cfg.diamRight, 7.0, -sp * 0.8, 0, -14, 'Domo Izq. #1 (Ø 8.3)', 'Del tubo 99.5 #3.', false, false);
+        makePost(M.domeLeftPostH, cfg.diamRight, 7.0, 0, 0, -14, 'Domo Izq. #2 (Ø 8.3)', 'Del tubo 99.5 #3.', false, false);
+        makePost(cfg.topPostH, cfg.diamTop, 7.0, sp * 0.9, 0, -14, 'Poste Alto Cueva (Ø 8.3)', 'Sobrante del tubo 99.5 #3.', false, false);
       } else {
-        makePost(cfg.topPostH, cfg.diamTop, 7.5, -sp * 0.6, 0, -16, 'Poste Alto Izq. (Ø 8.5)', '2 × 40 cm del tubo 148.0 cm.', false, true);
-        makePost(cfg.topPostH, cfg.diamTop, 7.5, sp * 0.6, 0, -16, 'Poste Alto Der. (Ø 8.5)', '2 × 40 cm del tubo 148.0 cm.', false, false);
+        makePost(cfg.topPostH, cfg.diamTop, 7.5, 0, 0, -14, 'Poste Alto Cueva (Ø 8.5)', '1 corte del tubo 148.0 cm.', false, true);
       }
     }
   }
@@ -1094,7 +1097,7 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
             addDimensionLine(dimsGroup, [cx - 48.5, 1, zFront], [cx - 3.5, 1, zFront], 'T5: 45 × 40 cm');
             addDimensionLine(dimsGroup, [cx + 4.4, 1, zFront], [cx + 45.6, 1, zFront], 'T7: 41.2 × 36.7 cm', 0xf59e0b);
           } else if (fid === 'F7') {
-            addDimensionLine(dimsGroup, [cx - 24, 1, zFront], [cx + 24, 1, zFront], '11 postes (Ø 9.0 / 8.3 / 8.5)', 0x34d399);
+            addDimensionLine(dimsGroup, [cx - 24, 1, zFront], [cx + 24, 1, zFront], '4 tubos enteros (0 cortes)', 0x34d399);
           }
         } else {
           const hw = cfg.width / 2;
@@ -1124,15 +1127,8 @@ export function buildGymScene(rootGroup, dimsGroup, state, mats, M) {
               addDimensionLine(dimsGroup, [cx + 6, 1, 22], [cx + 42, 1, 22], 'T6: 35×35 ("L")', 0xf59e0b);
             }
           } else if (fid === 'F7') {
-            addDimensionLine(dimsGroup, [cx + 30, 0, 16], [cx + 30, cfg.lowPostH, 16], 'Ø9.0 ×4: 30 cm');
-            addDimensionLine(dimsGroup, [cx + 30, 0, 0], [cx + 30, state.midPostH, 0], `Ø8.3 ×4: ${state.midPostH} cm`, 0xf59e0b);
-            addDimensionLine(
-              dimsGroup,
-              [cx + 30, 0, -16],
-              [cx + 30, cfg.topPostH, -16],
-              isV2 ? 'Ø9.0 ×3 (36) + Ø8.5 ×1 (38)' : 'Ø8.5 ×2: 40 cm',
-              0x10b981
-            );
+            addDimensionLine(dimsGroup, [cx + 28, 0, 14], [cx + 28, cfg.rightWholeTubeH, 14], 'ENTERO: 99.5 cm', 0x34d399);
+            addDimensionLine(dimsGroup, [cx - 28, 0, 14], [cx - 28, M.baseToN2H, 14], `Pasantes: ${M.baseToN2H.toFixed(1)} cm`);
           }
         }
       }

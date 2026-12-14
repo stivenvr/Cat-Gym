@@ -27,13 +27,13 @@ export function updateBrandAndBOM(M) {
   document.getElementById('bom-rope').textContent = `${Math.ceil(M.ropeMeters)} m`;
 
   if (isV3) {
-    document.getElementById('bom-3-label').textContent = 'Tubos Usados';
-    document.getElementById('bom-stairs').textContent = `${(M.totalPostLenCm / 100).toFixed(2)} / 7.49 m`;
-    document.getElementById('bom-angle').textContent = '11 postes · sobra 1 tubo';
+    document.getElementById('bom-3-label').textContent = 'Tubos Enteros';
+    document.getElementById('bom-stairs').textContent = '4 tubos · 0 cortes';
+    document.getElementById('bom-angle').textContent = '8 tapones · sobran 2 tubos';
   } else {
-    document.getElementById('bom-3-label').textContent = 'Escalera';
-    document.getElementById('bom-stairs').textContent = `${M.stairLen.toFixed(1)} × 16 cm`;
-    document.getElementById('bom-angle').textContent = `Inclinación ${M.stairAngleDeg.toFixed(0)}°`;
+    document.getElementById('bom-3-label').textContent = 'Tubos / Escalera';
+    document.getElementById('bom-stairs').textContent = `${M.postCount} tubos (${M.cutCount} cortes)`;
+    document.getElementById('bom-angle').textContent = `Escalera ${M.stairLen.toFixed(0)} cm · ${M.stairAngleDeg.toFixed(0)}°`;
   }
 
   document.getElementById('bom-height').textContent = `${M.totalH.toFixed(0)} cm`;

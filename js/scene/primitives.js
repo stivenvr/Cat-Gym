@@ -75,7 +75,53 @@ export function createPortholeWallGeometry(w, h, depth, holeRadius = 7, holeYOff
 }
 
 /**
- * Horizontal MDF board with rounded front corners and a centered circular cutout
+ * Horizontal MDF board with optional rounded corners and one or more circular
+ * cutouts (pass-through tube holes and/or acrylic dome cutout).
+ * Each hole is { x, z, r } in board-local coordinates.
+ */
+export function createBoardWithHoles(w, d, thickness, holes = [], cornerR = 0) {
+  const hw = w / 2;
+  const hd = d / 2;
+  const r = Math.min(cornerR, hw * 0.4, hd * 0.4);
+
+  const shape = new THREE.Shape();
+  if (r > 0.05) {
+    shape.moveTo(-hw + r, -hd);
+    shape.lineTo(hw - r, -hd);
+    shape.quadraticCurveTo(hw, -hd, hw, -hd + r);
+    shape.lineTo(hw, hd - r);
+    shape.quadraticCurveTo(hw, hd, hw - r, hd);
+    shape.lineTo(-hw + r, hd);
+    shape.quadraticCurveTo(-hw, hd, -hw, hd - r);
+    shape.lineTo(-hw, -hd + r);
+    shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+  } else {
+    shape.moveTo(-hw, -hd);
+    shape.lineTo(hw, -hd);
+    shape.lineTo(hw, hd);
+    shape.lineTo(-hw, hd);
+  }
+  shape.closePath();
+
+  holes.forEach((h) => {
+    const hole = new THREE.Path();
+    // rotateX(+Math.PI/2) maps shape +Y to world +Z
+    hole.absarc(h.x, h.z, h.r, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+  });
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: false,
+    curveSegments: 36
+  });
+  geo.rotateX(Math.PI / 2);
+  geo.translate(0, thickness / 2, 0);
+  return geo;
+}
+
+/**
+ * Horizontal MDF board with rounded front corners and a centered/offset circular cutout
  * for mounting the transparent acrylic dome bowl.
  */
 export function createBoardWithCircularCutout(
@@ -87,37 +133,29 @@ export function createBoardWithCircularCutout(
   holeOffsetX = 0,
   holeOffsetZ = 0
 ) {
-  const hw = w / 2;
-  const hd = d / 2;
-  const r = Math.min(cornerR, hw * 0.4, hd * 0.4);
+  return createBoardWithHoles(w, d, thickness, [{ x: holeOffsetX, z: holeOffsetZ, r: holeRadius }], cornerR);
+}
 
-  const shape = new THREE.Shape();
-  // Rear-left sharp/small bevel, front corners nicely rounded
-  shape.moveTo(-hw + r, -hd);
-  shape.lineTo(hw - r, -hd);
-  shape.quadraticCurveTo(hw, -hd, hw, -hd + r);
-  shape.lineTo(hw, hd - r);
-  shape.quadraticCurveTo(hw, hd, hw - r, hd);
-  shape.lineTo(-hw + r, hd);
-  shape.quadraticCurveTo(-hw, hd, -hw, hd - r);
-  shape.lineTo(-hw, -hd + r);
-  shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
-  shape.closePath();
-
-  const hole = new THREE.Path();
-  // Note: rotateX(+Math.PI/2) maps shape +Y to world +Z
-  hole.absarc(holeOffsetX, holeOffsetZ, holeRadius, 0, Math.PI * 2, true);
-  shape.holes.push(hole);
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: thickness,
-    bevelEnabled: false,
-    curveSegments: 40
+/**
+ * Adds a horizontal steel stop pin (pasador tope 1/4" with washers/nuts) right
+ * underneath a pass-through "floating" board so it cannot slide down the tube.
+ */
+export function addStopPin(parent, x, yUnderBoard, z, tubeDiam, mats, fam = 'F7') {
+  if (!mats.showHardware) return;
+  const pinLen = tubeDiam + 4.4;
+  const pinGeo = new THREE.CylinderGeometry(0.45, 0.45, pinLen, 10);
+  pinGeo.rotateZ(Math.PI / 2);
+  addMesh(parent, pinGeo, mats.metal, x, yUnderBoard - 0.65, z, {
+    fam,
+    name: 'Pasador Tope Horizontal (1/4")',
+    dim: `Ø 1/4" × ${pinLen.toFixed(1)} cm + arandelas`,
+    note: 'Atraviesa el tubo de lado a lado justo debajo de la tabla pasante para que no pueda deslizarse hacia abajo.',
+    pickable: false
   });
-  // Rotate from XY extrusion to XZ horizontal slab centered at Y = 0
-  geo.rotateX(Math.PI / 2);
-  geo.translate(0, thickness / 2, 0);
-  return geo;
+  // Support collar ring right under board
+  const collarGeo = new THREE.TorusGeometry(tubeDiam / 2 + 0.55, 0.45, 8, 24);
+  collarGeo.rotateX(Math.PI / 2);
+  addMesh(parent, collarGeo, mats.metal, x, yUnderBoard - 0.55, z, { fam, pickable: false });
 }
 
 /**

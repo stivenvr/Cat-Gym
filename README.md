@@ -4,9 +4,9 @@ Visor 3D interactivo y paramétrico para diseñar y construir un gimnasio para *
 
 ## Versiones incluidas
 
-- **V1 · Clásico (Reutilizado)**: Aprovecha tus 7 tablas (une `T1+T2` como base `86.4×65`, `T4+T5` como plataforma central `90×40`, `T3` para N1 izq. + escalera, `T7` y `T6` para camas) y 10 postes de tus tubos reales (`Ø 9.0`, `8.3` y `8.5 cm`). Solo requiere ~`0.72 m²` de retal MDF nuevo para balcón derecho y cueva.
-- **V2 · Domo Acrílico (Reutilizado)**: Base `T1+T2`, central `T4+T5`, **domo acrílico transparente Ø 32 cm** empotrado en tu tabla `T3` (`50×45`) sobre 3 postes gruesos `Ø 9.0`, cama mirador `T7` (`41.2×36.7`) y 12 postes de tus tubos reales. Solo requiere el domo acrílico y ~`0.78 m²` de retal MDF nuevo.
-- **V3 · Solo Tus Materiales (2–3 gatos)**: Diseñado 100% con tus 7 tablas existentes sin ningún corte ni calado y solo 11 postes de tus tubos reales (Ø 9.0, 8.3 y 8.5 cm, sobrándote 1 tubo entero), con 2 rascadores largos de 72 cm, patas de 10 cm y doble anclaje a pared.
+- **V1 · Clásico (Tubos Pasantes)**: Aprovecha tus 7 tablas (`T1+T2` base, `T4+T5` central, `T3`, `T6`, `T7`) y baja a **solo 5 tubos** (4 cortes, tubo trasero derecho de `99.5 cm` entero, 10 tapones, 0 espárragos doble rosca, sobran 2 tubos completos). Solo requiere ~`0.72 m²` de retal MDF nuevo.
+- **V2 · Domo Acrílico (Tubos Pasantes)**: Base `T1+T2`, central `T4+T5`, **domo acrílico Ø 32 cm** en `T3` (`50×45`) y **solo 7 tramos** (5 cortes, tubo de `99.5 cm` entero hasta el domo, 14 tapones, 0 espárragos, sobran los 2 tubos largos de `152` y `148 cm` enteros).
+- **V3 · Solo Tus Materiales (Cero Cortes de Tubo)**: Usa **4 tubos 100% ENTEROS (`0` cortes)**: `150.5`, `152.0` y `2 × 99.5 cm` atravesando tus 7 tablas enteras con pasadores tope ocultos de `1/4"`, solo **8 tapones**, `0 m²` de madera nueva y te sobran 2 tubos completos (`148` y `99.5 cm`).
 
 ## Vistas y herramientas
 
